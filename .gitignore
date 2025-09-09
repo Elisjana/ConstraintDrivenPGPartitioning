@@ -11,8 +11,8 @@ target/
 .cache/
 
 # Data & big artifacts
-#datasets/
-*.csv
-*.tsv
-*.parquet
-#*.zip
+# ignore everything under datasets
+datasets/**
+
+# but keep zip archives
+!datasets/**/*.zip
