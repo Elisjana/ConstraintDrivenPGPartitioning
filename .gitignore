@@ -7,11 +7,11 @@ project/target/
 project/project/
 target/
 .idea/
-.vscode/
+#.vscode/
 .cache/
 
 # Data & big artifacts
-datasets/
+#datasets/
 *.csv
 *.tsv
 *.parquet
