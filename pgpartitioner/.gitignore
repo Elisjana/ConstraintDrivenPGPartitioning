@@ -1,0 +1,32 @@
+# Metals (Scala language server) specific
+.metals/
+.bloop/
+.bsp/
+
+# === sbt build directories ===
+target/
+project/target/
+project/project/
+
+# === Logs ===
+*.log
+
+# === Class files ===
+*.class
+
+# === OS-specific ===
+.DS_Store
+Thumbs.db
+
+# === IntelliJ IDEA ===
+.idea/
+*.iml
+*.iws
+out/
+
+# === VS Code ===
+.vscode/
+
+# === Metals (Scala language server) ===
+.metals/
+.bloop/
