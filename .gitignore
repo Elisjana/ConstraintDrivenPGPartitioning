@@ -1,13 +1,40 @@
-# sbt/Scala/Metals
+# Metals (Scala language server) specific
 .metals/
 .bloop/
 .bsp/
 .scala-build/
+
+# sbt specific
 project/target/
 project/project/
 target/
-.idea/
 .cache/
+.history
+
+# Worksheets (e.g., Ammonite)
+*.worksheet.sc
+
+# IntelliJ IDEA specific
+.idea/
+*.iml
+*.iws
+*.ipr
+*.sw?
+
+.parquet
+.env
+.ser
+.crc
+
+# Eclipse specific
+.bin/
+.cache-main
+.cache-tests
+.classpath
+.project
+.settings/
+.scala_dependencies
+.worksheet
 
 # Ignore everything inside datasets/
 datasets/LDBC/**
@@ -16,8 +43,3 @@ datasets/LDBC/ldbc_inputs1
 datasets/LDBC/ldbc_inputs2
 datasets/LDBC/ldbc_inputs3
 datasets/LDBC/ldbc_inputs4
-
-../.DS_Store
-../.metals/metals.mv.db
-load.txt
-.DS_Store
