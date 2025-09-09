@@ -1,0 +1,18 @@
+# sbt/Scala/Metals
+.metals/
+.bloop/
+.bsp/
+.scala-build/
+project/target/
+project/project/
+target/
+.idea/
+.vscode/
+.cache/
+
+# Data & big artifacts
+datasets/
+*.csv
+*.tsv
+*.parquet
+#*.zip
