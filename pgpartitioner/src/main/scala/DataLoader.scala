@@ -43,22 +43,7 @@ object DataLoader {
     session.close()
     driver.close()
 
-    val allKeys = nodes.flatMap(_.keys).toSet
-    val fields = allKeys.map {
-      case "_nodeId" => StructField("_nodeId", LongType, nullable = false)
-      case "originalLabels" => StructField("originalLabels", ArrayType(StringType), nullable = true)
-      case key => StructField(key, StringType, nullable = true)
-    }.toArray
-    val schema = StructType(fields.toSeq)
-
-    val rows = nodes.map { nodeMap =>
-      Row(schema.fields.map(f => Option(nodeMap.getOrElse(f.name, null)).orNull): _*)
-    }
-
-    val nodesDF = spark.createDataFrame(spark.sparkContext.parallelize(rows.toSeq), schema)
-    println(s"Loaded ${nodesDF.count()} nodes in batch")
-    nodesDF
-
+     
 
 }
 
@@ -99,28 +84,6 @@ object DataLoader {
         session.close()
         driver.close()
 
-
-
-        val allKeys = relationships.flatMap(_.keys).toSet
-        val fields = allKeys.map {
-        case key @ ("srcId" | "dstId") => StructField(key, LongType, nullable = false)
-        case key => StructField(key, StringType, nullable = true)
-        }.toArray
-        val schema = StructType(fields.toSeq)
-
-        val rows = relationships.map { relMap =>
-        Row(schema.fields.map(f => Option(relMap.getOrElse(f.name, null)).orNull): _*)
-        }
-
-            val relationshipsDF = spark.createDataFrame(spark.sparkContext.parallelize(rows.toSeq), schema)
-            println(s"Loaded ${relationshipsDF.count()} relationships in batch")
-            relationshipsDF
-        }
-
-        def fileExists(spark: SparkSession, path: String): Boolean = {
-            val fs = FileSystem.get(spark.sparkContext.hadoopConfiguration)
-            fs.exists(new Path(path))
-        }
-
-
+    }
+       
 }
