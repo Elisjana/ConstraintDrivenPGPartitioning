@@ -6,8 +6,9 @@ import scala.collection.JavaConverters._
 
 
 object DataLoader {
-    def loadNodesBatch(spark: SparkSession, batchSize: Int, offset: Long): DataFrame = {
-    import spark.implicits._
+
+  def loadNodesBatch(batchSize: Int, offset: Long): Seq[Map[String, Any]] = {
+
     val uri = "bolt://localhost:7687"
     val user = "neo4j"
     val password = "password"
@@ -47,8 +48,9 @@ object DataLoader {
 
 }
 
-    def loadRelationshipsBatch(spark: SparkSession, batchSize: Int, offset: Long): DataFrame = {
-        import spark.implicits._
+   
+    def loadRelationshipsBatch(batchSize: Int, offset: Long): Seq[Map[String, Any]] = {
+      
         val uri = "bolt://localhost:7687"
         val user = "neo4j"
         val password = "password"
