@@ -5,10 +5,9 @@
 .scala-build/
 
 # sbt specific
+target/
 project/target/
 project/project/
-target/
-.cache/
 .history
 
 # Worksheets (e.g., Ammonite)
@@ -43,3 +42,4 @@ datasets/LDBC/ldbc_inputs1
 datasets/LDBC/ldbc_inputs2
 datasets/LDBC/ldbc_inputs3
 datasets/LDBC/ldbc_inputs4
+datasets/LDBC/original
