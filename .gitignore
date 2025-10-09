@@ -43,9 +43,7 @@ datasets/LDBC/ldbc_inputs2
 datasets/LDBC/ldbc_inputs3
 datasets/LDBC/ldbc_inputs4
 datasets/LDBC/original
-neo4j-community-4.4.12
-
-# Big installers
 neo4j-community-4.4.12-windows.zip
 neo4j-community-4.4.12-*/
-*.zip
+neo4j-*/               
+*.zip                  
