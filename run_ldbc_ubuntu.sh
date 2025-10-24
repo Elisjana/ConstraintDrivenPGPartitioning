@@ -141,6 +141,7 @@
         echo "Processing Dataset dir: $current_dataset_dir"
         echo "==============================="
 
+
         # Import the CSV files into Neo4j
         echo "Importing data into Neo4j..."
         "$NEO4J_HOME/bin/neo4j-admin" import \
