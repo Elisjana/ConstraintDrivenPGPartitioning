@@ -20,13 +20,13 @@
     "edges": [
       {
         "var": "A",
-        "label": "hasModeratorFoPe",
+        "label": "HAS_MODERATOR",
         "src": "n0",
         "dst": "n1"
       },
       {
         "var": "B",
-        "label": "workAtPeCo",
+        "label": "WORKS_AT",
         "src": "n1",
         "dst": "n2"
       }
@@ -50,13 +50,13 @@
     "edges": [
       {
         "var": "A",
-        "label": "hasModeratorFoPe",
+        "label": "HAS_MODERATOR",
         "src": "n0",
         "dst": "n1"
       },
       {
         "var": "B_t",
-        "label": "knowsPePe",
+        "label": "KNOWS",
         "src": "n1",
         "dst": "n2_t"
       }
@@ -81,7 +81,7 @@
     "edges": [
       {
         "var": "A",
-        "label": "studyAtPeUn",
+        "label": "STUDIES_AT",
         "src": "n0",
         "dst": "n1"
       }
@@ -105,13 +105,13 @@
     "edges": [
       {
         "var": "B_t",
-        "label": "likesPePo",
+        "label": "LIKES",
         "src": "n0",
         "dst": "n2_t"
       },
       {
         "var": "A_t",
-        "label": "hasModeratorFoPe",
+        "label": "HAS_MODERATOR",
         "src": "n0_t",
         "dst": "n0"
       }
@@ -140,13 +140,13 @@
     "edges": [
       {
         "var": "A",
-        "label": "hasMemberFoPe",
+        "label": "HAS_MEMBER",
         "src": "n0",
         "dst": "n1"
       },
       {
         "var": "B",
-        "label": "knowsPePe",
+        "label": "KNOWS",
         "src": "n1",
         "dst": "n2"
       }
@@ -170,13 +170,13 @@
     "edges": [
       {
         "var": "B_t",
-        "label": "workAtPeCo",
+        "label": "WORKS_AT",
         "src": "n2",
         "dst": "n2_t"
       },
       {
         "var": "A_t",
-        "label": "hasCreatorCoPe",
+        "label": "HAS_CREATOR",
         "src": "n0_t",
         "dst": "n2"
       }
@@ -205,13 +205,13 @@
     "edges": [
       {
         "var": "B",
-        "label": "hasCreatorCoPe",
+        "label": "HAS_CREATOR",
         "src": "n0",
         "dst": "n2"
       },
       {
         "var": "A",
-        "label": "replyOfCoPo",
+        "label": "REPLY_OF",
         "src": "n0",
         "dst": "n1"
       }
@@ -235,13 +235,13 @@
     "edges": [
       {
         "var": "A_t",
-        "label": "hasTagPoTa",
+        "label": "HAS_TAG",
         "src": "n1",
         "dst": "n1_t"
       },
       {
         "var": "B_t",
-        "label": "hasCreatorPoPe",
+        "label": "HAS_CREATOR",
         "src": "n1",
         "dst": "n2_t"
       }

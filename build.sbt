@@ -47,6 +47,7 @@ lazy val dataparserModule = (project in file("dataparserModule"))
       "io.circe" %% "circe-parser"  % circeV,
       "com.github.scopt" %% "scopt" % scoptV,
       "com.lihaoyi"    %% "ujson"   % "3.2.0",
+      "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
@@ -63,6 +64,7 @@ lazy val annotationModule = (project in file("annotationModule"))
       "io.circe" %% "circe-generic" % circeV,
       "io.circe" %% "circe-parser"  % circeV,
       "com.github.scopt" %% "scopt" % scoptV,
+      "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
       "com.lihaoyi"    %% "ujson"   % "3.2.0",
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )

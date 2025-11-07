@@ -120,7 +120,7 @@ def processDataset(datasetDir: Path, version: String, outRoot: Path): Unit = {
 
     val linesOut = mutable.ArrayBuffer[String]()
     val counts   = mutable.Map("GGD"->0, "GFD"->0, "PGKEY"->0).withDefaultValue(0)
-    var idx = 0
+    var idx = 1
 
     targets.sortBy(_._2.toString).foreach { case (ctype, path) =>
     val raw = Files.readAllLines(path, StandardCharsets.UTF_8).asScala.toVector
