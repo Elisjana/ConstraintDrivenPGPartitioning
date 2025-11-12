@@ -24,7 +24,6 @@ object ConstraintSerializer {
     )
 
 //################################################################### Add regex patterns for parsing constraint TXT files ###################################################################
-  
 private val nodeRe   = """(?i)^\s*Node:\s*([A-Za-z0-9_]+)\s+Label:([A-Za-z0-9_]+)\s*$""".r
 private val edgeRe   = """(?i)^\s*Edge:\s*([A-Za-z0-9_]+)\s+Label:([A-Za-z0-9_]+)\s+Source:([A-Za-z0-9_]+)\s+Target:([A-Za-z0-9_]+)\s*$""".r
 private val lhsHdr   = """(?i)^----\s*Source\s+Graph\s+Pattern\s*:\s*----\s*$""".r
@@ -32,20 +31,44 @@ private val rhsHdr   = """(?i)^--------\s*Target\s+Graph\s+Pattern\s*--------\s*
 private val ignoreHr = """(?i)^\s*-{2,}\s*Source\s+Constraints\s*-{2,}\s*$""".r
 
 //#################################################### Converts identifiers into uniform variable names #######################################################
-
 private def toVar(raw: String): String = "n" + raw.replaceAll("""[^A-Za-z0-9_]""", "_")
 
-//#################################################### Parse TXT lines and convert nodes and edges to objects ################################################
+//#################################################### Converts identifiers into uniform variable names #######################################################
+private def normalizeRelLabel(label: String): String = {
+    val s = label.trim
+    val low = s.toLowerCase
 
+    if (low.startsWith("hasmoderator"))      "HAS_MODERATOR"
+    else if (low.startsWith("hasmember"))    "HAS_MEMBER"
+    else if (low.startsWith("hascreator"))   "HAS_CREATOR"
+    else if (low.startsWith("replyof"))      "REPLY_OF"
+    else if (low.startsWith("knows"))        "KNOWS"
+    else if (low.startsWith("hasinterest"))  "HAS_INTEREST"
+    else if (low.startsWith("likes"))        "LIKES"
+    else if (low.startsWith("studyat"))      "STUDY_AT"
+    else if (low.startsWith("containerof"))  "CONTAINER_OF"
+    else if (low.startsWith("workat"))       "WORK_AT"
+    else if (low.startsWith("hastag"))       "HAS_TAG"
+    else if (low.startsWith("islocatedin"))  "IS_LOCATED_IN"
+    else if (low.startsWith("ispartof"))     "IS_PART_OF"
+    else if (low.startsWith("hastype"))      "HAS_TYPE"
+    else if (low.startsWith("issubclassof")) "IS_SUBCLASS_OF"
+
+    else s
+}
+
+//#################################################### Parse TXT lines and convert nodes and edges to objects ################################################
 private def parseSide(lines: Vector[String]): Side = {
     val nodes = mutable.LinkedHashMap[String, Node]()
     val edges = mutable.ArrayBuffer[Edge]()
+
     lines.foreach {
-    case nodeRe(id, label) =>
-        val v = toVar(id); nodes.getOrElseUpdate(v, Node(v, label))
-    case edgeRe(evar, label, src, dst) =>
-        edges += Edge(evar, label, toVar(src), toVar(dst))
-    case _ => 
+        case nodeRe(id, label) =>
+            val v = toVar(id); nodes.getOrElseUpdate(v, Node(v, label))
+
+        case edgeRe(evar, label, src, dst) =>
+            edges += Edge(evar, normalizeRelLabel(label), toVar(src), toVar(dst))
+        case _ => 
     }
     Side(nodes.values.toVector, edges.toVector)
 }
