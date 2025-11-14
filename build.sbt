@@ -11,7 +11,7 @@ val scalaV         = "2.12.18"
 val sparkV         = "3.4.1"
 val circeV         = "0.14.7"
 val scoptV         = "4.1.0"
-val neo4jDriverV   = "5.22.0"
+val neo4jDriverV   = "4.4.14"
 
 
 ThisBuild / scalaVersion := scalaV

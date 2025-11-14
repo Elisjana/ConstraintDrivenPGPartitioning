@@ -34,7 +34,7 @@ private val ignoreHr = """(?i)^\s*-{2,}\s*Source\s+Constraints\s*-{2,}\s*$""".r
 private def toVar(raw: String): String = "n" + raw.replaceAll("""[^A-Za-z0-9_]""", "_")
 
 //#################################################### Converts identifiers into uniform variable names #######################################################
-private def normalizeRelLabel(label: String): String = {
+def normalizeRelLabel(label: String): String = {
     val s = label.trim
     val low = s.toLowerCase
 
@@ -161,7 +161,7 @@ def processDataset(datasetDir: Path, version: String, outRoot: Path): Unit = {
     )
 
     val json = constraintToJson(rec)
-    linesOut += ujson.write(json, indent = 2) 
+    linesOut += ujson.write(json) 
     counts.update(ctype, counts(ctype) + 1)
     idx += 1
 }
