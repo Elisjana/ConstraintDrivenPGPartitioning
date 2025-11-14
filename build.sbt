@@ -69,14 +69,31 @@ lazy val annotationModule = (project in file("annotationModule"))
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
-
+// ==================================================
+// MODULE: exportModule (new library/module)
+// ==================================================
+lazy val exportModule = (project in file("exportModule"))
+  .settings(commonSettings)
+  .settings(
+    name := "exportModule",
+    libraryDependencies ++= Seq(
+      "io.circe" %% "circe-core"    % circeV,
+      "io.circe" %% "circe-generic" % circeV,
+      "io.circe" %% "circe-parser"  % circeV,
+      "com.github.scopt" %% "scopt" % scoptV,
+      "com.lihaoyi"    %% "ujson"   % "3.2.0",
+      "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
+      "org.scalatest" %% "scalatest" % "3.2.19" % Test
+    )
+  )
 
 // ==================================================
 // MODULE: pgpartitioner (your app / pipeline)
 // ==================================================
 lazy val pgpartitioner = (project in file("pgpartitioner"))
   .dependsOn(dataparserModule)
-  .dependsOn(annotationModule)  
+  .dependsOn(annotationModule)
+  .dependsOn(exportModule)   
   .settings(commonSettings)
   .settings(
     name := "pgpartitioner",
@@ -104,7 +121,7 @@ lazy val root = (project in file("."))
   .settings(
     name := "ConstraintDrivenPGPartitioning"
   )
-  .aggregate(dataparserModule, annotationModule, pgpartitioner)
-  .dependsOn(dataparserModule, annotationModule, pgpartitioner)
+  .aggregate(dataparserModule, annotationModule, exportModule, pgpartitioner)
+  .dependsOn(dataparserModule, annotationModule, exportModule, pgpartitioner)
 
 
