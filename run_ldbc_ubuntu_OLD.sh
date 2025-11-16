@@ -11,6 +11,7 @@ NEO4J_TAR="/mnt/c/Tools/neo4j-community-4.4.12-unix.tar.gz"
 NEO4J_VERSION="neo4j-community-4.4.12"
 NEO4J_HOME="$TOOLS_DIR/$NEO4J_VERSION"
 OUTPUT_BASE_DIR="$PROJECT_DIR/output"
+
 NEO4J_PORT=7687
 NEO4J_DB="neo4j"
 NEO4J_USER="neo4j"
@@ -48,8 +49,9 @@ if lsof -ti :"$NEO4J_PORT" >/dev/null 2>&1; then
 fi
 
 #################################################### Clean previous stores and runs ####################################################
-rm -rf "$NEO4J_HOME/data/databases/$NEO4J_DB"
+rm -rf "$NEO4J_HOME/data/databases/$NEO4J_DB"*
 rm -rf "$NEO4J_HOME/data/transactions/$NEO4J_DB"*
+rm -rf "$NEO4J_HOME/logs/$NEO4J_DB"*
 
 #################################################### Set initial password ##############################################################
 AUTH_FILE="$NEO4J_HOME/data/dbms/auth"
@@ -138,22 +140,43 @@ req=(comment_0_0.csv forum_0_0.csv person_0_0.csv post_0_0.csv place_0_0.csv org
   --relationships=IS_LOCATED_IN="$ORIGINAL_DIR/organisation_isLocatedIn_place_0_0.csv" \
   --relationships=IS_PART_OF="$ORIGINAL_DIR/place_isPartOf_place_0_0.csv" \
   --relationships=HAS_TYPE="$ORIGINAL_DIR/tag_hasType_tagclass_0_0.csv" \
-  --relationships=IS_SUBCLASS_OF="$ORIGINAL_DIR/tagclass_isSubclassOf_tagclass_0_0.csv" \
-  --ignore-empty-strings=true \
-  --skip-duplicate-nodes=true \
-  --skip-bad-relationships=true
-
+  --relationships=IS_SUBCLASS_OF="$ORIGINAL_DIR/tagclass_isSubclassOf_tagclass_0_0.csv" 
 
 #################################################### Start NEO4J ###############################################################
-"$NEO4J_HOME/bin/neo4j" start
+  echo "Starting Neo4j..."
+  "$NEO4J_HOME/bin/neo4j" start
 
-#################################################### Wait for bolt #############################################################
-for i in {1..20}; do
-  lsof -ti :"$NEO4J_PORT" >/dev/null 2>&1 && break
-  sleep 2
-done
+#################################################### Wait for Neo4j to start #############################################################
+  echo "Waiting for Neo4j to start..."
+  sleep 100  
 
 #################################################### Console prints #############################################################
-echo "Neo4j is up on bolt://localhost:$NEO4J_PORT (db=$NEO4J_DB)"
-echo "Login: $NEO4J_USER / $NEO4J_PASS"
-echo "Import completed successfully" > "$OUTPUT_BASE_DIR/import_log.txt"
+  echo "Neo4j is up on bolt://localhost:$NEO4J_PORT (db=$NEO4J_DB)"
+  echo "Login: $NEO4J_USER / $NEO4J_PASS"
+  echo "Import completed successfully" > "$OUTPUT_BASE_DIR/import_log.txt"
+
+
+#################################################### Stop NEO4J ###############################################################
+  echo "Stopping Neo4j..."
+  "$NEO4J_DIR/bin/neo4j" stop
+  sleep 100  
+
+
+#################################################### Dynamically kill any process on port 7687 ##################################
+    echo "Checking and killing any process on port $NEO4J_PORT..."
+    PID=$(lsof -t -i :$NEO4J_PORT)
+
+    if [ -z "$PID" ]; then
+        echo "No process found on port $NEO4J_PORT."
+    else
+        echo "Killing process with PID: $PID"
+        kill -9 $PID
+        if [ $? -eq 0 ]; then
+            echo "Process $PID successfully killed."
+        else
+            echo "Failed to kill process $PID."
+        fi
+    fi
+
+    echo "Finished processing dataset: $dataset"
+    echo ""

@@ -8,16 +8,6 @@ import org.neo4j.driver._
 import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig, Values}
 
 
-// ====================================================================================================================================================================================
-// End-to-end implementation that:
-// - Reads constraints from a JSON/JSONL file 
-// - For each constraint: matches LHS; if there are LHS matches, it also matches RHS
-// - Computes a canonical LHS signature (labels + rels + topology)
-// - Reuses a single group id per LHS signature across constraints/runs
-// - Annotates ALL matched LHS+RHS nodes with appropriate ids
-// ====================================================================================================================================================================================
-
-
 object SemanticGroupAnnotation {
 
     //################################################################### DATA MODEL PARSED FROM JSON #######################################################################################
