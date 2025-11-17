@@ -2,24 +2,22 @@ import sbt._
 import sbt.Keys._
 import sbt.librarymanagement.Resolver
 
-
 /***********************************
  * Root multi-project build.sbt
  ***********************************/
 
-val scalaV         = "2.12.18"
-val sparkV         = "3.4.1"
-val circeV         = "0.14.7"
-val scoptV         = "4.1.0"
-val neo4jDriverV   = "4.4.14"
-
+val scalaV       = "2.12.18"
+val sparkV       = "3.4.1"
+val circeV       = "0.14.7"
+val scoptV       = "4.1.0"
+val neo4jDriverV = "4.4.14"
 
 ThisBuild / scalaVersion := scalaV
 ThisBuild / organization := "pgpartitioner"
 ThisBuild / version      := "0.1.0-SNAPSHOT"
 
 ThisBuild / resolvers ++= Seq(
-    Resolver.mavenCentral
+  Resolver.mavenCentral
 )
 
 lazy val commonSettings = Seq(
@@ -28,14 +26,33 @@ lazy val commonSettings = Seq(
     "-feature",
     "-unchecked",
     "-encoding", "utf-8",
-    "-Xfatal-warnings"         
+    "-Xfatal-warnings"
   ),
+  libraryDependencies += "com.typesafe" % "config" % "1.4.3",
   Test / fork := true,
   Test / parallelExecution := false
 )
 
 // ==================================================
-// MODULE: dataparserModule (new library/module)
+// PROJECT: utils  (shared helpers)
+// ==================================================
+lazy val utils = (project in file("utils"))
+  .settings(commonSettings)
+  .settings(
+    name := "utils",
+    libraryDependencies ++= Seq(
+      "io.circe" %% "circe-core"    % circeV,
+      "io.circe" %% "circe-generic" % circeV,
+      "io.circe" %% "circe-parser"  % circeV,
+      "com.github.scopt" %% "scopt" % scoptV,
+      "com.lihaoyi" %% "ujson"      % "3.2.0",
+      "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
+      "org.scalatest" %% "scalatest" % "3.2.19" % Test
+    )
+  )
+
+// ==================================================
+// MODULE: dataparserModule
 // ==================================================
 lazy val dataparserModule = (project in file("dataparserModule"))
   .settings(commonSettings)
@@ -46,14 +63,15 @@ lazy val dataparserModule = (project in file("dataparserModule"))
       "io.circe" %% "circe-generic" % circeV,
       "io.circe" %% "circe-parser"  % circeV,
       "com.github.scopt" %% "scopt" % scoptV,
-      "com.lihaoyi"    %% "ujson"   % "3.2.0",
+      "com.lihaoyi" %% "ujson"      % "3.2.0",
       "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
+  .dependsOn(utils)   // 👈 important
 
 // ==================================================
-// MODULE: annotationModule (new library/module)
+// MODULE: annotationModule
 // ==================================================
 lazy val annotationModule = (project in file("annotationModule"))
   .settings(commonSettings)
@@ -65,12 +83,14 @@ lazy val annotationModule = (project in file("annotationModule"))
       "io.circe" %% "circe-parser"  % circeV,
       "com.github.scopt" %% "scopt" % scoptV,
       "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
-      "com.lihaoyi"    %% "ujson"   % "3.2.0",
+      "com.lihaoyi" %% "ujson"      % "3.2.0",
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
+  .dependsOn(utils)   // 👈 important
+
 // ==================================================
-// MODULE: exportModule (new library/module)
+// MODULE: exportModule
 // ==================================================
 lazy val exportModule = (project in file("exportModule"))
   .settings(commonSettings)
@@ -81,47 +101,41 @@ lazy val exportModule = (project in file("exportModule"))
       "io.circe" %% "circe-generic" % circeV,
       "io.circe" %% "circe-parser"  % circeV,
       "com.github.scopt" %% "scopt" % scoptV,
-      "com.lihaoyi"    %% "ujson"   % "3.2.0",
+      "com.lihaoyi" %% "ujson"      % "3.2.0",
       "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
+  .dependsOn(utils)   // if exportModule also uses utils
 
 // ==================================================
-// MODULE: pgpartitioner (your app / pipeline)
+// MODULE: pgpartitioner (pipeline)
 // ==================================================
 lazy val pgpartitioner = (project in file("pgpartitioner"))
-  .dependsOn(dataparserModule)
-  .dependsOn(annotationModule)
-  .dependsOn(exportModule)   
   .settings(commonSettings)
   .settings(
     name := "pgpartitioner",
     libraryDependencies ++= Seq(
       "org.apache.spark" %% "spark-core" % sparkV % "provided",
       "org.apache.spark" %% "spark-sql"  % sparkV % "provided",
-      "org.neo4j.driver" %  "neo4j-java-driver" % neo4jDriverV,
+      "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
       "io.circe" %% "circe-core"    % circeV,
       "io.circe" %% "circe-generic" % circeV,
       "io.circe" %% "circe-parser"  % circeV,
-      "com.lihaoyi"      %% "ujson" % "3.2.0",  
+      "com.lihaoyi" %% "ujson"      % "3.2.0",
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     ),
-    
     Compile / run / fork := true,
-    javaOptions ++= Seq("-Xms1G", "-Xmx4G")   
-    
+    javaOptions ++= Seq("-Xms1G", "-Xmx4G")
   )
-
+  .dependsOn(dataparserModule, annotationModule, exportModule, utils)
 
 // ==================================================
-// ROOT aggregator (no code here, just aggregates)
+// ROOT aggregator
 // ==================================================
 lazy val root = (project in file("."))
   .settings(
-    name := "ConstraintDrivenPGPartitioning"
+    name := "ConstraintDrivenPGPartitioning",
+    Compile / unmanagedResourceDirectories += baseDirectory.value / "conf"
   )
-  .aggregate(dataparserModule, annotationModule, exportModule, pgpartitioner)
-  .dependsOn(dataparserModule, annotationModule, exportModule, pgpartitioner)
-
-
+  .aggregate(utils, dataparserModule, annotationModule, exportModule, pgpartitioner)

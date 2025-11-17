@@ -1,7 +1,7 @@
 {
   "dataset": "LDBC",
   "graph_version": "v1",
-  "created_at": "2025-11-13T13:20:20.249245+02:00[Europe/Bucharest]",
+  "created_at": "2025-11-17T12:59:36.478379+02:00[Europe/Bucharest]",
   "source_root": "constraints/LDBC",
   "counts": {
     "GGD": 221,

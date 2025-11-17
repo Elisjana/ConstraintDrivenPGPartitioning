@@ -6,6 +6,7 @@ import scala.collection.mutable
 import scala.collection.JavaConverters._
 import org.neo4j.driver._
 import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig, Values}
+import utils.CommonUtils
 
 
 object SemanticGroupAnnotation {
@@ -25,31 +26,6 @@ object SemanticGroupAnnotation {
 
     //################################################################### UTILITIES ################################################################################################################
     private def hashHex(s: String): String = f"${scala.util.hashing.MurmurHash3.stringHash(s)}%08x"
-
-
-    //###################################################################  NORMALIZE RELATIONSHIPS FROM JSON FILE ##################################################################################
-    private def normalizeRelLabel(label: String): String = {
-
-        val low = label.trim.toLowerCase
-
-        if (low.startsWith("hasmoderator"))      "HAS_MODERATOR"
-        else if (low.startsWith("hasmember"))    "HAS_MEMBER"
-        else if (low.startsWith("hascreator"))   "HAS_CREATOR"
-        else if (low.startsWith("replyof"))      "REPLY_OF"
-        else if (low.startsWith("knows"))        "KNOWS"
-        else if (low.startsWith("hasinterest"))  "HAS_INTEREST"
-        else if (low.startsWith("likes"))        "LIKES"
-        else if (low.startsWith("studyat"))      "STUDY_AT"
-        else if (low.startsWith("containerof"))  "CONTAINER_OF"
-        else if (low.startsWith("workat"))       "WORK_AT"
-        else if (low.startsWith("hastag"))       "HAS_TAG"
-        else if (low.startsWith("islocatedin"))  "IS_LOCATED_IN"
-        else if (low.startsWith("ispartof"))     "IS_PART_OF"
-        else if (low.startsWith("hastype"))      "HAS_TYPE"
-        else if (low.startsWith("issubclassof")) "IS_SUBCLASS_OF"
-
-        else label.trim
-    }
 
     //###################################################################  CHECK IF WELL-FORMED JSON #######################################################################################
     private def isWholeJsonObject(s: String): Boolean = {
@@ -155,7 +131,7 @@ object SemanticGroupAnnotation {
                 val edges = asArr(o, "edges").map { e =>
                     Edge(
                         asStr(e, "var", "side.edges[].var"),
-                        normalizeRelLabel(asStr(e, "label", "side.edges[].label")),
+                        CommonUtils.normalizeRelLabel(asStr(e, "label", "side.edges[].label")),
                         asStr(e, "src", "side.edges[].src"),
                         asStr(e, "dst", "side.edges[].dst")
                     )
@@ -255,7 +231,7 @@ object SemanticGroupAnnotation {
         c: ConstraintObj,
         isDebugMode: Boolean = true,
         maxRowsPreview: Option[Int] = Some(10),
-        batchSize: Int = 2000
+        batchSize: Int = 200
 
     ): Unit = {
 
@@ -321,4 +297,68 @@ object SemanticGroupAnnotation {
 
         println(s"[write] DONE: totalUpdated=$totalUpdated")
     }
+
+    //################################################################### PRINT STATISTICS PER EACH GROUP CREATED #######################################################################################
+    def printGroupStats(session: Session): Unit = {
+        val cypherGroups =
+            """MATCH (n)
+              |WHERE exists(n.g_group)
+              |RETURN n.g_group AS gid, count(*) AS cnt
+              |ORDER BY cnt DESC
+              |""".stripMargin
+
+        val cypherUnmatched =
+            """MATCH (n)
+              |WHERE NOT exists(n.g_group)
+              |RETURN count(n) AS cnt
+              |""".stripMargin
+
+        println("============== GROUP STATS ==============")
+
+        // Existing groups
+        session.readTransaction { tx =>
+            val res = tx.run(cypherGroups)
+            while (res.hasNext) {
+                val rec = res.next()
+                val gid = rec.get("gid").asString()
+                val cnt = rec.get("cnt").asLong()
+                println(f"  $gid%-20s -> $cnt%10d nodes")
+            }
+        }
+
+        // Unmatched nodes
+        val unmatched = session.readTransaction { tx =>
+            tx.run(cypherUnmatched).single().get("cnt").asLong()
+        }
+        println(s"  (no g_group yet)   -> $unmatched nodes")
+        println("=========================================")
+    }
+
+
+    //################################################################### ASSIGN UNMATCHED NODES TO FALLBACK GROUP #######################################################################################
+    def assignUnmatchedToFallbackGroup(
+        session: Session,
+        fallbackGroupId: String = "g_OTHER",
+        batchSize: Int = 1000
+    ): Long = {
+
+        // Use subtransactions to avoid timeouts / huge single tx
+        val cypher =
+            s"""CALL {
+            |  MATCH (n)
+            |  WHERE NOT exists(n.g_group)
+            |  SET n.g_group = $$gid
+            |  RETURN count(*) AS batchCount
+            |} IN TRANSACTIONS OF $batchSize ROWS
+            |RETURN sum(batchCount) AS updated
+            |""".stripMargin
+
+        session.writeTransaction { tx =>
+            tx.run(cypher, Values.parameters("gid", fallbackGroupId))
+            .single()
+            .get("updated").asLong()
+        }
+    }
 }
+
+

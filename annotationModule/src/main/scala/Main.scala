@@ -1,22 +1,31 @@
 package annotationModule
 
 import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig}
+import com.typesafe.config.{Config, ConfigFactory}
+import java.io.File
+
 
 object Main {
 
     def main(args: Array[String]): Unit = {
 
+        val conf: Config = {
+            val baseDir = System.getProperty("user.dir")
+            val file    = new File(baseDir + "/conf/application.conf")
+            println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+            ConfigFactory.parseFile(file).resolve()
+        }
+
         //################################################################### READ INPUT ################################################################################################
         val path =
             if (args.nonEmpty) args(0)
-            else "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/JsonOutput/ldbc/v1/constraints.jsonl"
-
+            else conf.getString("paths.jsonConstraints")
 
         //################################################################### NEO4J CONFIGURATIONS #######################################################################################
-        val uri  = sys.env.getOrElse("NEO4J_URI",  "bolt://localhost:7687")
-        val db   = sys.env.getOrElse("NEO4J_DB",   "neo4j")
-        val user = sys.env.getOrElse("NEO4J_USER", "neo4j")
-        val pass = sys.env.getOrElse("NEO4J_PASS", "password")
+        val uri  = conf.getString("neo4j.uri")
+        val db   = conf.getString("neo4j.db")
+        val user = conf.getString("neo4j.user")
+        val pass = conf.getString("neo4j.pass")
 
         println(s"[main] Loading constraints from: $path")
         val constraints = SemanticGroupAnnotation.loadConstraints(path, echo = true)
@@ -29,6 +38,7 @@ object Main {
         //################################################################### CONNECT ONCE TO NEO4J AND RUN ANNOTATIONS #######################################################################################
         val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
         try {
+
             val session = driver.session(SessionConfig.forDatabase(db))
             try {
                 val ping = session.run("RETURN 1 AS ok").single().get("ok").asInt()
@@ -45,7 +55,7 @@ object Main {
                         session       = session,
                         c             = c,
                         isDebugMode   = true,       
-                        maxRowsPreview = Some(10),  
+                        maxRowsPreview = Some(1000),  
                         batchSize     = 2000
                         )
 
@@ -59,6 +69,14 @@ object Main {
                         fail += 1
                     }
                 }
+
+                // Assign all unmatched nodes to the fallback group "g_OTHER"
+                //val newlyAssigned = SemanticGroupAnnotation.assignUnmatchedToFallbackGroup(session, "g_OTHER")
+                //println(s"[GROUPS] Assigned $newlyAssigned nodes to fallback group 'g_OTHER'")
+
+                SemanticGroupAnnotation.printGroupStats(session)
+
+
 
             } finally {
                 session.close()
