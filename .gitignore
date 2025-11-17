@@ -50,5 +50,4 @@ neo4j-*/
 
 # Ignore everything inside output/neo4jExport
 output/neo4jExport/**
-!output/neo4jExport/
-!output/neo4jExport/*.zip
+output/neo4jExport/*.csv
