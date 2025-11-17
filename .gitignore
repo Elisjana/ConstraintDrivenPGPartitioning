@@ -46,4 +46,9 @@ datasets/LDBC/original
 neo4j-community-4.4.12-windows.zip
 neo4j-community-4.4.12-*/
 neo4j-*/               
-*.zip                  
+*.zip   
+
+# Ignore everything inside output/neo4jExport
+output/neo4jExport/**
+!output/neo4jExport/
+!output/neo4jExport/*.zip
