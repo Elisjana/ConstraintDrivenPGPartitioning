@@ -29,11 +29,18 @@ object Main {
 
         val limit: Int = conf.getInt("query-tuning.limit")
         val batchSize: Int = conf.getInt("query-tuning.maxbatchsize")
+        val pageSize: Int = conf.getInt("query-tuning.pageSize")
+
+        val maxPreview: Int = conf.getInt("query-tuning.maxRowsPreview")
+
+        val constraintBatchSizebatchSize: Int = conf.getInt("constraint-tuning.constraintBatchSize")
+
 
         println(s"[main] Loading constraints from: $path")
         val constraints = SemanticGroupAnnotation.loadConstraints(path, echo = true)
+
         println(s"[main] Total constraints loaded: ${constraints.size}")
-        println(s"[main] Loading maxRows: $limit")
+        println(s"[main] Loading maxRows: $maxPreview")
         println(s"[main] Loading batchsize: $batchSize")
       
         var parsed = 0
@@ -43,10 +50,8 @@ object Main {
         //################################################################### CONNECT ONCE TO NEO4J AND RUN ANNOTATIONS #######################################################################################
         val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
         try {
-
             val session = driver.session(SessionConfig.forDatabase(db))
             try {
-
                 val ping = session.run("RETURN 1 AS ok").single().get("ok").asInt()
                 if (ping == 1) 
                     println("Connected to Neo4j successfully! Authentication OK.")
@@ -63,8 +68,8 @@ object Main {
                             session       = session,
                             c             = c,
                             isDebugMode   = true,       
-                            maxRowsPreview = Some(limit),  
-                            batchSize     = batchSize
+                            maxRowsPreview = Some(maxPreview),  
+                            batchSize     = constraintBatchSizebatchSize
                         )
 
                         ok += 1
@@ -78,9 +83,9 @@ object Main {
                     }
                 }
 
-                // Assign all unmatched nodes to the fallback group "g_OTHER"
-                //val newlyAssigned = SemanticGroupAnnotation.assignUnmatchedToFallbackGroup(session, "g_OTHER")
-                //println(s"[GROUPS] Assigned $newlyAssigned nodes to fallback group 'g_OTHER'")
+                SemanticGroupAnnotation.ensureGroupIndex(session, label = "Entity")
+                
+                SemanticGroupAnnotation.assignAllUnmatchedToFallbackGroupAllLabels(session, "g_OTHER", batchSize)
 
                 SemanticGroupAnnotation.printGroupStats(session)
 
@@ -89,10 +94,11 @@ object Main {
             }
 
         }finally {
-        driver.close()
+            driver.close()
         }
 
         println("\n\n")
         println(s"Annotation completed. Parsed: $parsed, Succeeded: $ok, Failed: $fail.")
+        
     }
 }

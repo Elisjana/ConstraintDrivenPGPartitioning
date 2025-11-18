@@ -6,10 +6,25 @@ import scala.collection.mutable
 import scala.collection.JavaConverters._
 import org.neo4j.driver._
 import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig, Values}
+import com.typesafe.config.{Config, ConfigFactory}
 import utils.CommonUtils
+import java.io.File
 
 
 object SemanticGroupAnnotation {
+
+    val conf: Config = {
+        val baseDir = System.getProperty("user.dir")
+        val file    = new File(baseDir + "/conf/application.conf")
+        println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+        ConfigFactory.parseFile(file).resolve()
+    }
+
+    val batchSize: Int = conf.getInt("query-tuning.batchsize")
+    val maxPreview: Int = conf.getInt("query-tuning.maxRowsPreview")
+    val maxbatchsize: Int = conf.getInt("query-tuning.maxbatchsize")
+    val constraintBatchSize: Int = conf.getInt("constraint-tuning.constraintBatchSize")
+    
 
     //################################################################### DATA MODEL PARSED FROM JSON #######################################################################################
     final case class Node(varName: String, label: String)
@@ -230,8 +245,8 @@ object SemanticGroupAnnotation {
         session: Session,
         c: ConstraintObj,
         isDebugMode: Boolean = true,
-        maxRowsPreview: Option[Int] = Some(10),
-        batchSize: Int = 200
+        maxRowsPreview: Option[Int] = Some(maxPreview),
+        batchSize: Int = constraintBatchSize
 
     ): Unit = {
 
@@ -260,6 +275,7 @@ object SemanticGroupAnnotation {
         val lhsAssigns: Vector[Assign] = lhsRows.flatMap(row => nodeLHSVars.map(v => Assign(row(s"${v}_id"), groupId)))
         val rhsAssigns: Vector[Assign] = rhsRows.flatMap(row => nodeRHSVars.map(v => Assign(row(s"${v}_id"), groupId)))
         val allAssigns: Vector[Assign] = (lhsAssigns ++ rhsAssigns).distinct
+
 
         val uniqueNodes = allAssigns.map(_.eid).distinct.size
         println(s"[${c.id}] LHS matches: ${lhsRows.size}")
@@ -298,26 +314,23 @@ object SemanticGroupAnnotation {
         println(s"[write] DONE: totalUpdated=$totalUpdated")
     }
 
-    //################################################################### PRINT STATISTICS PER EACH GROUP CREATED #######################################################################################
+    //################################################################### PRINT STATISTICS PER EACH GROUP (Matched or Unmatched) CREATED #######################################################################################
     def printGroupStats(session: Session): Unit = {
-        val cypherGroups =
+        val cypherMatchedGroups =
             """MATCH (n)
               |WHERE exists(n.g_group)
               |RETURN n.g_group AS gid, count(*) AS cnt
               |ORDER BY cnt DESC
               |""".stripMargin
 
-        val cypherUnmatched =
+        val cypherUnmatchedGroups =
             """MATCH (n)
               |WHERE NOT exists(n.g_group)
               |RETURN count(n) AS cnt
               |""".stripMargin
 
-        println("============== GROUP STATS ==============")
-
-        // Existing groups
         session.readTransaction { tx =>
-            val res = tx.run(cypherGroups)
+            val res = tx.run(cypherMatchedGroups)
             while (res.hasNext) {
                 val rec = res.next()
                 val gid = rec.get("gid").asString()
@@ -326,39 +339,116 @@ object SemanticGroupAnnotation {
             }
         }
 
-        // Unmatched nodes
         val unmatched = session.readTransaction { tx =>
-            tx.run(cypherUnmatched).single().get("cnt").asLong()
+            tx.run(cypherUnmatchedGroups).single().get("cnt").asLong()
         }
+
+        println("============== GROUP STATS ==============")
         println(s"  (no g_group yet)   -> $unmatched nodes")
         println("=========================================")
     }
 
 
-    //################################################################### ASSIGN UNMATCHED NODES TO FALLBACK GROUP #######################################################################################
-    def assignUnmatchedToFallbackGroup(
-        session: Session,
-        fallbackGroupId: String = "g_OTHER",
-        batchSize: Int = 1000
-    ): Long = {
-
-        // Use subtransactions to avoid timeouts / huge single tx
-        val cypher =
-            s"""CALL {
-            |  MATCH (n)
-            |  WHERE NOT exists(n.g_group)
-            |  SET n.g_group = $$gid
-            |  RETURN count(*) AS batchCount
-            |} IN TRANSACTIONS OF $batchSize ROWS
-            |RETURN sum(batchCount) AS updated
+    //################################################################### ASSIGN INDEX TO LABEL GROUP #######################################################################################
+    def ensureGroupIndex(session: Session, label: String): Unit = {
+        val indexCypher =
+            s"""
+            |CREATE INDEX g_group_idx_${label.replaceAll("[^A-Za-z0-9_]", "_")}
+            |IF NOT EXISTS
+            |FOR (n:`$label`)
+            |ON (n.g_group)
             |""".stripMargin
 
         session.writeTransaction { tx =>
-            tx.run(cypher, Values.parameters("gid", fallbackGroupId))
-            .single()
-            .get("updated").asLong()
+            tx.run(indexCypher)
+            null
+        }
+
+        session.writeTransaction { tx =>
+            tx.run("CALL db.awaitIndexes()")
+            null
+        }
+
+        println(s"[index] ensured index on :$label(g_group)")
+    }
+
+    def fetchAllNodeLabels(session: Session): Vector[String] = {
+        session.readTransaction { tx =>
+            tx.run("CALL db.labels() YIELD label RETURN label")
+            .list()
+            .asScala
+            .map(rec => rec.get("label").asString())
+            .toVector
         }
     }
+
+     //################################################################### ASSIGN ALL UNMATCHED NODES TO A GROUP NAMELY (g_OTHER) #######################################################################################
+    def assignAllUnmatchedToFallbackGroup(
+            session: Session,
+            label: String,
+            fallbackGroupId: String = "g_OTHER",
+            batchSize: Int = maxbatchsize
+        ): Long = {
+
+        var totalUpdated = 0L
+        var lastBatch    = 0L
+        var batchNo      = 0L
+
+        val cypher =
+            s"""
+            |MATCH (n:`$label`)
+            |WHERE n.g_group IS NULL
+            |WITH n
+            |LIMIT $batchSize
+            |SET n.g_group = $$gid
+            |RETURN count(n) AS batchCount
+            |""".stripMargin
+
+        do {
+            batchNo += 1
+
+            lastBatch = session.writeTransaction { tx =>
+            tx.run(cypher, Values.parameters("gid", fallbackGroupId))
+                .single()
+                .get("batchCount")
+                .asLong()
+            }
+
+            totalUpdated += lastBatch
+            //println(s"[$fallbackGroupId][$label] batch #$batchNo updated = $lastBatch")
+
+        } while (lastBatch > 0)
+
+        //println(s"[$fallbackGroupId][$label] TOTAL UPDATED = $totalUpdated")
+        totalUpdated
+    }
+
+
+    def assignAllUnmatchedToFallbackGroupAllLabels(
+        session: Session,
+        fallbackGroupId: String = "g_OTHER",
+        batchSize: Int = maxbatchsize
+    ): Long = {
+
+        val ignoredLabels = Set("ConstraintMeta", "GroupMeta") // adjust or leave empty
+        val labels        = fetchAllNodeLabels(session).filterNot(ignoredLabels.contains)
+
+        println(s"[g_OTHER] Will process labels: ${labels.mkString(", ")}")
+
+        val total = labels.map { lbl => 
+            assignAllUnmatchedToFallbackGroup( 
+                session = session, 
+                label = lbl, 
+                fallbackGroupId= fallbackGroupId, 
+                batchSize = batchSize ) 
+
+            }.sum
+
+        println(s"[g_OTHER] GRAND TOTAL (all labels) = $total")
+
+        total
+    }
+
 }
 
 
