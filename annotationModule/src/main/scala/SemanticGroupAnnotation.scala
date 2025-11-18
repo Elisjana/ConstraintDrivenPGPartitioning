@@ -141,9 +141,9 @@ object SemanticGroupAnnotation {
 
             val id      = asStr(js, "id", "id")
             val dataset = js.obj.get("dataset").map(_.str).getOrElse("unknown")
-            val ctype = js.obj.get("type").map(_.str).orElse(js.obj.get("ctype").map(_.str)).getOrElse(throw new IllegalArgumentException("Missing type/ctype"))
-            val lhs = side(requireField(js.obj.get("lhs"), "lhs"))
-            val rhs = side(requireField(js.obj.get("rhs"), "rhs"))
+            val ctype   = js.obj.get("type").map(_.str).orElse(js.obj.get("ctype").map(_.str)).getOrElse(throw new IllegalArgumentException("Missing type/ctype"))
+            val lhs     = side(requireField(js.obj.get("lhs"), "lhs"))
+            val rhs     = side(requireField(js.obj.get("rhs"), "rhs"))
 
             Some(ConstraintObj(id, dataset, ctype, lhs, rhs))
 
@@ -201,7 +201,7 @@ object SemanticGroupAnnotation {
         val nodeVars   = side.nodes.map(_.varName).distinct
         val returnItems = nodeVars.map(v => s"id($v) AS ${v}_id")
 
-        val limit       = maxRows.map(n => s" LIMIT $n").getOrElse("")
+        val limit = maxRows.map(n => s" LIMIT $n").getOrElse("")
 
         val cypher =
             s"""

@@ -1,5 +1,19 @@
 package utils
 
+import com.typesafe.config.{Config, ConfigFactory}
+
+
+/*object QueryTuning {
+    private val root: Config = ConfigFactory.load()
+    private val cfg:  Config = root.getConfig("query-tuning.neo4j")
+
+    val MaxBatchSize: Int  = cfg.getInt("maxBatchSize")
+    val Limit: Int    = cfg.getInt("limit")
+    val TxTimeoutMs: Long  = cfg.getLong("tx-timeout-ms")
+    val MaxRetries: Int    = cfg.getInt("max-retries")
+
+}*/
+
 object CommonUtils {
 
     def normalizeRelLabel(label: String): String = {

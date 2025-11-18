@@ -27,10 +27,15 @@ object Main {
         val user = conf.getString("neo4j.user")
         val pass = conf.getString("neo4j.pass")
 
+        val limit: Int = conf.getInt("query-tuning.limit")
+        val batchSize: Int = conf.getInt("query-tuning.maxbatchsize")
+
         println(s"[main] Loading constraints from: $path")
         val constraints = SemanticGroupAnnotation.loadConstraints(path, echo = true)
         println(s"[main] Total constraints loaded: ${constraints.size}")
-
+        println(s"[main] Loading maxRows: $limit")
+        println(s"[main] Loading batchsize: $batchSize")
+      
         var parsed = 0
         var ok     = 0
         var fail   = 0
@@ -41,22 +46,25 @@ object Main {
 
             val session = driver.session(SessionConfig.forDatabase(db))
             try {
+
                 val ping = session.run("RETURN 1 AS ok").single().get("ok").asInt()
-                if (ping == 1) println("Connected to Neo4j successfully! Authentication OK.")
+                if (ping == 1) 
+                    println("Connected to Neo4j successfully! Authentication OK.")
+
 
                 constraints.foreach { c =>
                     parsed += 1
                     try {
-                        println("\n====================================================")
+                        println("\n==================================================")
                         println(s"Running annotation for: ${c.id} (${c.ctype})")
                         println("====================================================")
 
                         SemanticGroupAnnotation.runConstraint(
-                        session       = session,
-                        c             = c,
-                        isDebugMode   = true,       
-                        maxRowsPreview = Some(1000),  
-                        batchSize     = 2000
+                            session       = session,
+                            c             = c,
+                            isDebugMode   = true,       
+                            maxRowsPreview = Some(limit),  
+                            batchSize     = batchSize
                         )
 
                         ok += 1
@@ -75,8 +83,6 @@ object Main {
                 //println(s"[GROUPS] Assigned $newlyAssigned nodes to fallback group 'g_OTHER'")
 
                 SemanticGroupAnnotation.printGroupStats(session)
-
-
 
             } finally {
                 session.close()
