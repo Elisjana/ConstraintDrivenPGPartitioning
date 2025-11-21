@@ -89,6 +89,21 @@ object Main {
 
                 SemanticGroupAnnotation.printGroupStats(session)
 
+                SemanticGroupAnnotation.printMultiGroupStatsAllLabels(session, constraints)
+
+                SemanticGroupAnnotation.computeMergedGroupsAllLabels(
+                    session      = session,
+                    constraints  = constraints,
+                    batchSize    = limit  
+                )
+
+                SemanticGroupAnnotation.printMergedGroupStatsAllLabels(
+                    session           = session,
+                    maxGroupsPerLabel = limit  
+                )
+
+
+
             } finally {
                 session.close()
             }

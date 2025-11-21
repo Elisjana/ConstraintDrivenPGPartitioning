@@ -4,12 +4,10 @@ import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig}
 import com.typesafe.config.{Config, ConfigFactory}
 import java.io.File
 
-
-object Main {
+object MainExport {
 
     def main(args: Array[String]): Unit = {
 
-        //################################################################### HELPER AND NEO4J CONFIGURATIONS ################################################################################################
         val conf: Config = {
             val baseDir = System.getProperty("user.dir")
             val file    = new File(baseDir + "/conf/application.conf")
@@ -17,30 +15,38 @@ object Main {
             ConfigFactory.parseFile(file).resolve()
         }
 
-        // Read output directory & Neo4j details
-        val outDir = conf.getString("paths.outputDir")
-        val uri    = conf.getString("neo4j.uri")
-        val db     = conf.getString("neo4j.db")
-        val user   = conf.getString("neo4j.user")
-        val pass   = conf.getString("neo4j.pass")
+        //################################################################### READ INPUT ################################################################################################
+        val uri  = conf.getString("neo4j.uri")
+        val db   = conf.getString("neo4j.db")
+        val user = conf.getString("neo4j.user")
+        val pass = conf.getString("neo4j.pass")
+
+        val outDir =
+            if (args.nonEmpty) args(0)
+            else conf.getString("paths.outputDir")
 
 
-        //################################################################### EXPORT ALL ANNOTATED NODES AND RELATIONSHIPS ################################################################################################
-        CsvExporter.runExport(
-            uri    = uri,
-            user   = user,
-            pass   = pass,
-            dbName = db,
-            outDir = outDir
-        )
+        //################################################################### CONNECT ONCE TO NEO4J AND RUN ANNOTATIONS #######################################################################################
+        val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
+        
+        try {
+            val session = driver.session(SessionConfig.forDatabase(db))
 
-        //################################################################### PRINT STATUS ################################################################################################
-        println(s"=====================================")
-        println(s" CSV Exporter Started")
-        println(s" Output Directory : $outDir")
-        println(s" Neo4j DB         : $db")
-        println(s"=====================================")
-        println(s"EXPORT completed. Files saved under: $outDir")
+            println("[EXPORT] Checking database connection...")
+            session.run("RETURN 1").consume()
+            println("[EXPORT] Connected OK.\n")
 
-    }
+            CsvExporter.exportNodes(session, s"$outDir/nodes_annotated.csv")
+            CsvExporter.exportRels(session,  s"$outDir/relations_annotated.csv")
+
+            println("\n[EXPORT] ALL CSV files are created.")
+
+            session.close()
+
+            } finally {
+
+                driver.close()
+
+            }
+        }
 }

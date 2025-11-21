@@ -13,6 +13,8 @@ import java.io.File
 
 object SemanticGroupAnnotation {
 
+
+    //################################################################### READ CONFIG FILES FOR SPECIFIC VALUES #######################################################################################
     val conf: Config = {
         val baseDir = System.getProperty("user.dir")
         val file    = new File(baseDir + "/conf/application.conf")
@@ -20,6 +22,7 @@ object SemanticGroupAnnotation {
         ConfigFactory.parseFile(file).resolve()
     }
 
+    val limit: Int = conf.getInt("query-tuning.limit")
     val batchSize: Int = conf.getInt("query-tuning.batchsize")
     val maxPreview: Int = conf.getInt("query-tuning.maxRowsPreview")
     val maxbatchsize: Int = conf.getInt("query-tuning.maxbatchsize")
@@ -40,8 +43,26 @@ object SemanticGroupAnnotation {
     )
 
     //################################################################### UTILITIES ################################################################################################################
+    
+    private def propKeyForConstraint(c: ConstraintObj): String = c.id.replaceAll("[^A-Za-z0-9_]", "_")
+    def collectConstraintPropKeys(constraints: Vector[ConstraintObj]): Vector[String] = constraints.map(propKeyForConstraint).distinct
+
     private def hashHex(s: String): String = f"${scala.util.hashing.MurmurHash3.stringHash(s)}%08x"
 
+  
+    //################################################################### MERGE GROUP IDS INTO ONE MERGED_GROUP_ID ################################################################################################################
+    private def mergedGroupFromGroupsIDs(groupsJava: java.util.List[String]): (String, String) = {
+        val groups = groupsJava.asScala.toVector.distinct.sorted
+        if (groups.isEmpty) {
+            ("", "")
+
+        } else {
+            val key = groups.mkString("|")
+            val gid = "gM:" + hashHex(key)   
+            (key, gid)
+        }
+    }
+    
     //###################################################################  CHECK IF WELL-FORMED JSON #######################################################################################
     private def isWholeJsonObject(s: String): Boolean = {
         val t = s.trim
@@ -382,7 +403,7 @@ object SemanticGroupAnnotation {
         }
     }
 
-     //################################################################### ASSIGN ALL UNMATCHED NODES TO A GROUP NAMELY (g_OTHER) #######################################################################################
+    //################################################################### ASSIGN ALL UNMATCHED NODES TO A GROUP NAMELY (g_OTHER) #######################################################################################
     def assignAllUnmatchedToFallbackGroup(
             session: Session,
             label: String,
@@ -423,7 +444,7 @@ object SemanticGroupAnnotation {
         totalUpdated
     }
 
-
+    
     def assignAllUnmatchedToFallbackGroupAllLabels(
         session: Session,
         fallbackGroupId: String = "g_OTHER",
@@ -447,6 +468,301 @@ object SemanticGroupAnnotation {
         println(s"[g_OTHER] GRAND TOTAL (all labels) = $total")
 
         total
+    }
+
+    //################################################################### COMPUTE THE MERGED GROUP IDS  #######################################################################################
+    def computeMergedGroupsForLabel(
+        session: Session,
+        label: String,
+        constraints: Vector[ConstraintObj],
+        batchSize: Int = limit
+    ): Long = {
+
+        val propKeys: Vector[String] = collectConstraintPropKeys(constraints)
+        if (propKeys.isEmpty) {
+            println(s"[merge][$label] No constraint property keys found – nothing to merge.")
+            return 0L
+        }
+
+        val propsJava = propKeys.asJava
+
+        var totalUpdated = 0L
+        var lastSeenId   = -1L
+        var keepGoing    = true
+
+        while (keepGoing) {
+            val fetchCypher =
+                s"""
+                |WITH $$propKeys AS propKeys
+                |MATCH (n:`$label`)
+                |WHERE id(n) > $$lastId
+                |WITH n, propKeys
+                |ORDER BY id(n)
+                |LIMIT $$limit
+                |UNWIND propKeys AS pk
+                |WITH n, pk
+                |WHERE n[pk] IS NOT NULL
+                |WITH n, collect(DISTINCT n[pk]) AS groups
+                |RETURN id(n) AS nid, groups
+                |""".stripMargin
+
+            val rows = session.readTransaction { tx =>
+                tx.run(
+                    fetchCypher,
+                    Values.parameters(
+                        "propKeys", propsJava,
+                        "lastId",   java.lang.Long.valueOf(lastSeenId),
+                        "limit",    Integer.valueOf(batchSize)
+                    )
+                ).list().asScala.toVector
+            }
+
+            if (rows.isEmpty) {
+                keepGoing = false
+            } else {
+                val batchData = rows.map { rec =>
+                    val nid = rec.get("nid").asLong()
+                    val groupsJava = rec.get("groups").asList(_.asString())
+
+                    val (key: String, mergedId: String) = mergedGroupFromGroupsIDs(groupsJava)
+
+                    java.util.Map.of[Object, Object](
+                        "nid",      java.lang.Long.valueOf(nid),
+                        "key",      key,
+                        "mergedId", mergedId
+                    )
+                }.asJava
+
+                val updateCypher =
+                    """
+                    |UNWIND $rows AS row
+                    |MATCH (n)
+                    |WHERE id(n) = row.nid
+                    |SET n.g_group_merged_key = row.key,
+                    |    n.g_group_merged     = row.mergedId
+                    |""".stripMargin
+
+                session.writeTransaction { tx =>
+                    tx.run(updateCypher, Values.parameters("rows", batchData))
+                    null
+                }
+
+                totalUpdated += rows.size
+                val maxIdInBatch = rows.map(_.get("nid").asLong()).max
+                lastSeenId = maxIdInBatch
+
+                //println(s"[merge][$label] processed batch of ${rows.size} nodes (total=$totalUpdated)")
+            }
+        }
+
+        println(s"[merge][$label] DONE – nodes updated with g_group_merged: $totalUpdated")
+        totalUpdated
+    }
+
+
+
+//################################################################### COMPUTE MERGED GROUPS FOR ALL LABELS #######################################################################################
+    def computeMergedGroupsAllLabels(
+        session: Session,
+        constraints: Vector[ConstraintObj],
+        batchSize: Int = limit
+    ): Long = {
+
+        val ignoredLabels = Set("ConstraintMeta", "GroupMeta")
+        val labels        = fetchAllNodeLabels(session).filterNot(ignoredLabels.contains)
+
+        println(s"[merge] Will compute merged groups for labels: ${labels.mkString(", ")}")
+
+        val total = labels.map { lbl =>
+            computeMergedGroupsForLabel(
+                session     = session,
+                label       = lbl,
+                constraints = constraints,
+                batchSize   = batchSize
+            )
+        }.sum
+
+        println(s"[merge] GRAND TOTAL updated nodes (all labels) = $total")
+        total
+    }
+
+
+    //################################################################### PRINT GROUP STATS PER LABEL #######################################################################################
+    def printMultiGroupStatsForLabel(
+        session: Session,
+        label: String,
+        constraints: Vector[ConstraintObj],
+        maxLimit: Int = limit
+    ): Unit = {
+
+        val propKeys: Vector[String] = collectConstraintPropKeys(constraints)
+        if (propKeys.isEmpty) {
+            println(s"[multi-groups][$label] No constraint property keys found – nothing to check.")
+            return
+        }
+        val propsJava = propKeys.asJava
+
+      
+        val statsCypher =
+            s"""
+            |WITH $$propKeys AS propKeys
+            |MATCH (n:`$label`)
+            |WITH n, propKeys LIMIT $$limit
+            |UNWIND propKeys AS pk
+            |WITH n, pk
+            |WHERE n[pk] IS NOT NULL
+            |WITH n, collect(DISTINCT n[pk]) AS groups
+            |WITH n, groups, size(groups) AS gCount
+            |RETURN
+            |  count(*)                                       AS nodesWithAtLeastOneGroup,
+            |  count(CASE WHEN gCount > 1 THEN 1 END)         AS nodesInMoreThanOneGroup,
+            |  coalesce(max(gCount), 0)                       AS maxGroupsPerNode,
+            |  coalesce(avg(gCount), 0.0)                     AS avgGroupsPerNode
+            |""".stripMargin
+
+        val (nodesWithAtLeastOneGroup, nodesInMoreThanOneGroup, maxGroupsPerNode, avgGroupsPerNode) =
+        session.readTransaction { tx =>
+            val rec = tx.run(
+            statsCypher,
+            Values.parameters(
+                "propKeys", propsJava,                     
+                "limit",   Integer.valueOf(limit)     
+            )
+            ).single()
+
+            val nWith  = rec.get("nodesWithAtLeastOneGroup").asLong()
+            val nMulti = rec.get("nodesInMoreThanOneGroup").asLong()
+            val maxG   = rec.get("maxGroupsPerNode").asLong()
+            val avgG   = rec.get("avgGroupsPerNode").asDouble()
+
+            (nWith, nMulti, maxG, avgG)
+        }
+
+        println(s"\n[multi-groups][$label] ================================")
+        println(s"  Max groups per node (sampled):       $maxGroupsPerNode")
+        println(f"  Avg groups per node (sampled):       $avgGroupsPerNode%.2f")
+
+        if (nodesInMoreThanOneGroup == 0L) {
+            println(s"  No sampled nodes with >1 groups for label :$label")
+            println("====================================================")
+            return
+        }
+
+        val runWithLimitCypher =
+            s"""
+            |WITH $$propKeys AS propKeys
+            |MATCH (n:`$label`)
+            |WITH n, propKeys LIMIT $$limit
+            |UNWIND propKeys AS pk
+            |WITH n, pk
+            |WHERE n[pk] IS NOT NULL
+            |WITH n, collect(DISTINCT n[pk]) AS groups
+            |WHERE size(groups) > 1
+            |RETURN
+            |  id(n)        AS nid,
+            |  labels(n)    AS labels,
+            |  groups       AS groups,
+            |  size(groups) AS groupCount
+            |ORDER BY groupCount DESC, nid
+            |LIMIT $$limit
+            |""".stripMargin
+
+        val runTrans = session.readTransaction { tx =>
+            tx.run(
+                runWithLimitCypher,
+                Values.parameters(
+                    "propKeys", propsJava,                      
+                    "limit",   Integer.valueOf(limit)      
+                )
+            ).list().asScala.toVector
+        }
+        runTrans.foreach { rec =>
+            val nid        = rec.get("nid").asLong()
+            val labelsList = rec.get("labels").asList().asScala.mkString("[", ",", "]")
+            val groups     = rec.get("groups").asList().asScala.mkString("[", ",", "]")
+            val gCount     = rec.get("groupCount").asLong()
+
+            println(s"    - id=$nid $labelsList -> groups=$groups (count=$gCount)")
+        }
+        println("\n\n")
+    }
+
+
+
+    def printMultiGroupStatsAllLabels(
+        session: Session,
+        constraints: Vector[ConstraintObj],
+        maxExamplesPerLabel: Int = limit
+    ): Unit = {
+
+        val labels = fetchAllNodeLabels(session)
+        println(s"[multi-groups] Will scan labels (sampled, limit=1000): ${labels.mkString(", ")}")
+
+        labels.foreach { lbl =>
+            printMultiGroupStatsForLabel(
+                session      = session,
+                label        = lbl,
+                constraints  = constraints,
+                maxLimit  = maxExamplesPerLabel
+            )
+        }
+    }
+
+
+    //################################################################### PRINT GROUP STATS PER LABEL #######################################################################################
+    def printMergedGroupStatsForLabel(
+        session: Session,
+        label: String,
+        maxGroups: Int = 20
+    ): Unit = {
+
+        val cypher =
+            s"""
+            |MATCH (n:`$label`)
+            |WHERE exists(n.g_group_merged)
+            |RETURN n.g_group_merged AS gid, count(*) AS cnt
+            |ORDER BY cnt DESC
+            |LIMIT $$limit
+            |""".stripMargin
+
+        val rows = session.readTransaction { tx =>
+            tx.run(
+                cypher,
+                Values.parameters("limit", Integer.valueOf(maxGroups))
+            ).list().asScala.toVector
+        }
+
+        println(s"\n[merged-groups][$label] ================================")
+        if (rows.isEmpty) {
+            println(s"  No nodes with g_group_merged for label :$label")
+        } else {
+            rows.foreach { rec =>
+                val gid = rec.get("gid").asString()
+                val cnt = rec.get("cnt").asLong()
+                println(f"  $gid%-20s -> $cnt%10d nodes")
+            }
+        }
+        println("====================================================")
+    }
+
+
+    def printMergedGroupStatsAllLabels(
+        session: Session,
+        maxGroupsPerLabel: Int = 20
+    ): Unit = {
+
+        val ignoredLabels = Set("ConstraintMeta", "GroupMeta")
+        val labels        = fetchAllNodeLabels(session).filterNot(ignoredLabels.contains)
+
+        println(s"[merged-groups] Will scan labels: ${labels.mkString(", ")}")
+
+        labels.foreach { lbl =>
+            printMergedGroupStatsForLabel(
+                session   = session,
+                label     = lbl,
+                maxGroups = maxGroupsPerLabel
+            )
+        }
     }
 
 }

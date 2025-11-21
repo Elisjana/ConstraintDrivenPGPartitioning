@@ -103,10 +103,30 @@ lazy val exportModule = (project in file("exportModule"))
       "com.github.scopt" %% "scopt" % scoptV,
       "com.lihaoyi" %% "ujson"      % "3.2.0",
       "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
+      "org.apache.spark" %% "spark-core" % sparkV,
+      "org.apache.spark" %% "spark-sql"  % sparkV,
       "org.scalatest" %% "scalatest" % "3.2.19" % Test
     )
   )
-  .dependsOn(utils)   // if exportModule also uses utils
+  .dependsOn(utils) 
+
+  lazy val validationModule = (project in file("validationModule"))
+    .settings(commonSettings)
+    .settings(
+      name := "validationModule",
+      libraryDependencies ++= Seq(
+        "io.circe" %% "circe-core"    % circeV,
+        "io.circe" %% "circe-generic" % circeV,
+        "io.circe" %% "circe-parser"  % circeV,
+        "com.github.scopt" %% "scopt" % scoptV,
+        "com.lihaoyi" %% "ujson"      % "3.2.0",
+        "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
+        "org.apache.spark" %% "spark-core" % sparkV,
+        "org.apache.spark" %% "spark-sql"  % sparkV,
+        "org.scalatest" %% "scalatest" % "3.2.19" % Test
+      )
+  )
+  .dependsOn(utils)   
 
 // ==================================================
 // MODULE: pgpartitioner (pipeline)
@@ -128,7 +148,7 @@ lazy val pgpartitioner = (project in file("pgpartitioner"))
     Compile / run / fork := true,
     javaOptions ++= Seq("-Xms1G", "-Xmx4G")
   )
-  .dependsOn(dataparserModule, annotationModule, exportModule, utils)
+  .dependsOn(dataparserModule, annotationModule, exportModule, validationModule, utils)
 
 // ==================================================
 // ROOT aggregator
@@ -138,4 +158,4 @@ lazy val root = (project in file("."))
     name := "ConstraintDrivenPGPartitioning",
     Compile / unmanagedResourceDirectories += baseDirectory.value / "conf"
   )
-  .aggregate(utils, dataparserModule, annotationModule, exportModule, pgpartitioner)
+  .aggregate(utils, dataparserModule, annotationModule, exportModule, validationModule, pgpartitioner)
