@@ -323,7 +323,13 @@ object SemanticGroupAnnotation {
         var totalUpdated = 0L
 
         for (chunk <- allAssigns.grouped(batchSize)) {
-            val javaPairs = chunk.map(a => java.util.Map.of("eid", a.eid, "gid", a.gid)).asJava
+            //val javaPairs = chunk.map(a => java.util.Map.of("eid", a.eid, "gid", a.gid)).asJava
+
+            val javaPairs = chunk.map { a =>  val m = new java.util.HashMap[String, Object]()
+                m.put("eid", a.eid.asInstanceOf[Object])
+                m.put("gid", a.gid.asInstanceOf[Object])
+                m
+            }.asJava
 
             val updated = session.writeTransaction { tx => tx
                 .run(writeCypher, Values.parameters("pairs", javaPairs, "sig", signature))
@@ -520,7 +526,7 @@ object SemanticGroupAnnotation {
             if (rows.isEmpty) {
                 keepGoing = false
             } else {
-                val batchData = rows.map { rec =>
+                /*val batchData = rows.map { rec =>
                     val nid = rec.get("nid").asLong()
                     val groupsJava = rec.get("groups").asList(_.asString())
 
@@ -531,7 +537,21 @@ object SemanticGroupAnnotation {
                         "key",      key,
                         "mergedId", mergedId
                     )
+                }.asJava*/
+
+                val batchData = rows.map { rec =>
+                val nid = rec.get("nid").asLong()
+                val groupsJava = rec.get("groups").asList(_.asString())
+
+                val (key: String, mergedId: String) = mergedGroupFromGroupsIDs(groupsJava)
+
+                val m = new java.util.HashMap[Object, Object]()
+                    m.put("nid", java.lang.Long.valueOf(nid))
+                    m.put("key", key.asInstanceOf[Object])
+                    m.put("mergedId", mergedId.asInstanceOf[Object])
+                    m
                 }.asJava
+
 
                 val updateCypher =
                     """

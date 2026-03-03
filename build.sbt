@@ -1,13 +1,15 @@
 import sbt._
 import sbt.Keys._
 import sbt.librarymanagement.Resolver
+import sbt.StdoutOutput
 
 /***********************************
  * Root multi-project build.sbt
  ***********************************/
 
 val scalaV       = "2.12.18"
-val sparkV       = "3.4.1"
+//val sparkV       = "3.4.1"
+val sparkV       = "2.4.6"
 val circeV       = "0.14.7"
 val scoptV       = "4.1.0"
 val neo4jDriverV = "4.4.14"
@@ -29,6 +31,7 @@ lazy val commonSettings = Seq(
     "-Xfatal-warnings"
   ),
   libraryDependencies += "com.typesafe" % "config" % "1.4.3",
+  //run / fork := true,                
   Test / fork := true,
   Test / parallelExecution := false
 )
@@ -110,19 +113,51 @@ lazy val exportModule = (project in file("exportModule"))
   )
   .dependsOn(utils) 
 
-  lazy val validationModule = (project in file("validationModule"))
+  lazy val shinerModule = (project in file("shinerModule"))
     .settings(commonSettings)
     .settings(
-      name := "validationModule",
+      name := "shinerModule",
+
+        // sHINER needs Java 8 specifically
+        javacOptions ++= Seq("-source", "1.8", "-target", "1.8"),
+
+        Compile / run / fork := true,
+        
+        // IMPORTANT: sHINER/Guice needs this for reflection
+        javaOptions ++= Seq(
+          "-Xms1G", 
+          "-Xmx4G",
+          // If you end up using Spark 3 with sHINER, you'll need these exports:
+          //"--add-exports=java.base/sun.nio.ch=ALL-UNNAMED" 
+        ),
+
+
+      //Compile / run / mainClass := Some("shinerModule.Main"),
+      Compile / run / fork := true,
+      Compile / unmanagedResourceDirectories += baseDirectory.value / "conf",
+
+      Compile / run / outputStrategy := Some(StdoutOutput),
+      Compile / runMain / outputStrategy := Some(StdoutOutput),
+
+      Compile / run / javaOptions += "-Dlog4j.configurationFile=log4j2.properties",
+
+
+
       libraryDependencies ++= Seq(
         "io.circe" %% "circe-core"    % circeV,
         "io.circe" %% "circe-generic" % circeV,
         "io.circe" %% "circe-parser"  % circeV,
         "com.github.scopt" %% "scopt" % scoptV,
-        "com.lihaoyi" %% "ujson"      % "3.2.0",
+        "com.lihaoyi" %% "ujson"      % "3.3.1",   
         "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV,
+
+        // ADD GUICE HERE
+        "com.google.inject" % "guice" % "4.0",
+
         "org.apache.spark" %% "spark-core" % sparkV,
         "org.apache.spark" %% "spark-sql"  % sparkV,
+
+
         "org.scalatest" %% "scalatest" % "3.2.19" % Test
       )
   )
@@ -148,7 +183,7 @@ lazy val pgpartitioner = (project in file("pgpartitioner"))
     Compile / run / fork := true,
     javaOptions ++= Seq("-Xms1G", "-Xmx4G")
   )
-  .dependsOn(dataparserModule, annotationModule, exportModule, validationModule, utils)
+  .dependsOn(dataparserModule, annotationModule, exportModule, shinerModule, utils)
 
 // ==================================================
 // ROOT aggregator
@@ -158,4 +193,4 @@ lazy val root = (project in file("."))
     name := "ConstraintDrivenPGPartitioning",
     Compile / unmanagedResourceDirectories += baseDirectory.value / "conf"
   )
-  .aggregate(utils, dataparserModule, annotationModule, exportModule, validationModule, pgpartitioner)
+  .aggregate(utils, dataparserModule, annotationModule, exportModule, shinerModule, pgpartitioner)

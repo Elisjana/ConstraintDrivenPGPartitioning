@@ -1,0 +1,1 @@
+{"graphName":"graph_part_2","graphRootDir":"/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=2/shiner_output/graph_part_2","vertexLabels":["Person","Forum","Comment"],"edgeLabels":["REPLY_OF","KNOWS","HAS_MODERATOR","HAS_MEMBER"],"pathLabels":[],"edgeRestrictions":[],"pathRestrictions":[]}

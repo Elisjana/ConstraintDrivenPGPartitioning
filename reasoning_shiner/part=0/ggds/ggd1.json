@@ -1,0 +1,47 @@
+{
+  "id": "GGD_VERIFY_MODERATOR_0001",
+  "dataset": "LDBC",
+  "type": "GGD",
+  "sourceGP": [
+    {
+      "name": "graph_part_0",
+      "vertices": [
+        { "variable": "f", "label": "Forum" },
+        { "variable": "p", "label": "Person" }
+      ],
+      "edges": [
+        {
+          "variable": "e1",
+          "label": "HAS_MEMBER",
+          "fromVariable": "f",
+          "toVariable": "p"
+        },
+        {
+          "variable": "e2",
+          "label": "HAS_MODERATOR",
+          "fromVariable": "f",
+          "toVariable": "p"
+        }
+      ]
+    }
+  ],
+  "sourceCons": [],
+  "targetGP": [
+    {
+      "name": "graph_part_0",
+      "vertices": [
+        { "variable": "f", "label": "Forum" },
+        { "variable": "p", "label": "Person" }
+      ],
+      "edges": [
+        {
+          "variable": "e3",
+          "label": "verifiedModerator",
+          "fromVariable": "f",
+          "toVariable": "p"
+        }
+      ]
+    }
+  ],
+  "targetCons": []
+}

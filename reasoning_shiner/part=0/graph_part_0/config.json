@@ -1,0 +1,17 @@
+{
+  "graphName": "graph_part_0",
+  "graphRootDir": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0",
+  "vertexLabels": ["Comment", "Forum", "Person", "Place", "Organisation"],
+  "edgeLabels": ["IS_PART_OF", "HAS_MEMBER", "KNOWS", "HAS_MODERATOR", "IS_LOCATED_IN", "LIKES", "REPLY_OF"],
+  "pathLabels": [],
+  "edgeRestrictions": [
+    {"connLabel": "KNOWS", "sourceLabel": "Person", "destinationLabel": "Person"},
+    {"connLabel": "HAS_MEMBER", "sourceLabel": "Forum", "destinationLabel": "Person"},
+    {"connLabel": "HAS_MODERATOR", "sourceLabel": "Forum", "destinationLabel": "Person"},
+    {"connLabel": "IS_LOCATED_IN", "sourceLabel": "Person", "destinationLabel": "Place"},
+    {"connLabel": "IS_PART_OF", "sourceLabel": "Place", "destinationLabel": "Place"},
+    {"connLabel": "LIKES", "sourceLabel": "Person", "destinationLabel": "Comment"},
+    {"connLabel": "REPLY_OF", "sourceLabel": "Comment", "destinationLabel": "Comment"}
+  ],
+  "pathRestrictions": []
+}

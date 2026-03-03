@@ -3,216 +3,374 @@ package pgpartitioner
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
 import com.typesafe.config.{Config, ConfigFactory}
-import java.nio.file.{Files, Paths}
-import java.io.File
-import scala.io.Source
-import pgpartitioner.Uncoarsening.{uncoarsenAndWrite => gmToSV}
+import java.nio.file.Paths
 import java.io.{File, PrintWriter}
-
+import org.apache.spark.storage.StorageLevel
+import java.nio.file.StandardCopyOption
+import org.apache.spark.sql.expressions.Window
 
 object MainPartitioner {
 
-    private def writeArray(a: Array[Int], out: File): Unit = {
-        if (out.getParentFile != null && !out.getParentFile.exists()) out.getParentFile.mkdirs()
-        val pw = new PrintWriter(out)
-        try a.foreach(pw.println) finally pw.close()
+  private def writeArray(a: Array[Int], out: File): Unit = {
+      if (out.getParentFile != null && !out.getParentFile.exists()) out.getParentFile.mkdirs()
+      val pw = new PrintWriter(out)
+      try a.foreach(pw.println) finally pw.close()
+  }
+
+  def main(args: Array[String]): Unit = {
+
+    val conf: Config = {
+        val baseDir = Paths.get(System.getProperty("user.dir"))
+        val file    = baseDir.getParent.resolve("conf/application.conf").toFile
+        if (!file.exists())
+          throw new RuntimeException(s"application.conf not found in:\n  ${file.getAbsolutePath}\n")
+        println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+        ConfigFactory.parseFile(file).resolve()
     }
 
-    def main(args: Array[String]): Unit = {
+    val rootDir          = conf.getString("paths.rootDir")
+    val baseDir          = s"$rootDir/output/neo4jExport"
+    val nodesParquetPath = s"$baseDir/nodes_annotated.parquet"
+    val relsParquetPath  = s"$baseDir/relations_annotated.parquet"
+    val outBase         = s"$rootDir/data"
 
-        val conf: Config = {
-            val baseDir = Paths.get(System.getProperty("user.dir"))
-            val file    = baseDir.getParent.resolve("conf/application.conf").toFile
-
-            val path =
-                if (file.exists()) file
-                else {
-                    throw new RuntimeException(
-                        s"application.conf not found in:\n  ${file.getAbsolutePath}\n"
-                    )
-                }
-
-            println(s"Loading config from: ${path.getAbsolutePath}, exists=${path.exists()}")
-            ConfigFactory.parseFile(path).resolve()
-        }
-
-        val rootDir         = conf.getString("paths.rootDir")
-        val baseDir       = s"$rootDir/output/neo4jExport"
-        val nodesParquetPath = s"$baseDir/nodes_annotated.parquet"
-        val relsParquetPath  = s"$baseDir/relations_annotated.parquet"
-        val outBase          = s"$baseDir/coarsening.parquet"
-
-        println(s"nodesParquetPath: $nodesParquetPath")
-        println(s"relsParquetPath:  $relsParquetPath")
-
-
-        // -----------------------------------------------------------
-        // SPARK SESSION
-        // -----------------------------------------------------------
-        val spark = SparkSession.builder()
-            .appName("ConstraintDrivenPGPartitioning - MainPartitioner")
-            .master("local[*]")                
-            .getOrCreate()
-
-        import spark.implicits._
-
-        spark.sparkContext.setLogLevel("WARN")
-
-        
-        // -----------------------------------------------------------
-        // COARSENING STEP
-        // -----------------------------------------------------------
-        Coarsening.run(
-            spark           = spark,
-            nodesParquetPath = nodesParquetPath,
-            relsParquetPath  = relsParquetPath,
-            outBase          = outBase
-        )
-
-
-        // -----------------------------------------------------------
-        // INITIAL PARTITIONING STEP
-        // -----------------------------------------------------------
-
-        val kaffpaPath  = new File(s"$rootDir/tools/kahip/deploy/kaffpa")
-        val checkerPath = new File(s"$rootDir/tools/kahip/deploy/graph_checker")
-
-        val kahipCfg = KaHIPConfig(
-            kaffpa = kaffpaPath,
-            graphChecker = if (checkerPath.exists()) Some(checkerPath) else None,
-            preconfiguration = "ssocial",
-            k = 4,
-            seed = 42
-        )
-
-        val graphFile = new File(s"$rootDir/data/coarsened.graph")
-        val outPart   = new File(s"$rootDir/data/coarsened.part")
-        val workDir   = new File(rootDir)
-
-        val assignment: Array[Int] = KaHIPRunner.run(kahipCfg, graphFile, outPart, workDir)
-
-        println(s"[KaHIP] Done. Wrote: ${outPart.getAbsolutePath}")
-        println(s"[KaHIP] Assignments: ${assignment.length} vertices")
+    println(s"nodesParquetPath: $nodesParquetPath")
+    println(s"relsParquetPath:  $relsParquetPath")
+    println(s"outBase:          $outBase")
 
 
 
-        // -----------------------------------------------------------
-        // UNCOARSENING STEP
-        // -----------------------------------------------------------
-        import spark.implicits._
-        import org.apache.spark.sql.functions._
+    // -----------------------------------------------------------
+    // SPARK SESSION
+    // -----------------------------------------------------------
+    val spark = SparkSession.builder()
+      .appName("ConstraintDrivenPGPartitioning - MainPartitioner")
+      .master("local[*]")
+      .getOrCreate()
 
-        val nodesDF = spark.read.parquet(nodesParquetPath)
-        .select(
-            col("node_ID").cast("long").as("node_ID"),
-            col("g_group_merged").cast("string").as("sid")
-        )
-
-        val idMapPath = s"$baseDir/supernode_idmap_parquet"
-        val idMapDF = spark.read.parquet(idMapPath)
-        .select(
-            col("sid").cast("string").as("sid"),
-            col("vid").cast("int").as("vid")          
-        )
-        .dropDuplicates("sid")                       
+    import spark.implicits._
+    spark.sparkContext.setLogLevel("WARN")
 
 
-        val bcPart = spark.sparkContext.broadcast(assignment)
-        val nodeAssignmentDF =
-        nodesDF
-            .join(idMapDF, Seq("sid"), "left")
-            .withColumn("partition", when(col("vid").isNull, lit(-1)) 
-                .otherwise {
-                    val vid0 = col("vid") - lit(1)
-                    vid0
-                }
-            )
-            .select("node_ID", "vid", "partition")
+
+    // -----------------------------------------------------------
+    // COARSENING STEP
+    // -----------------------------------------------------------
+    val k = conf.getInt("kahip.k")
+
+    Coarsening.run(
+      spark            = spark,
+      nodesParquetPath = nodesParquetPath,
+      relsParquetPath  = relsParquetPath,
+      outBase          = outBase,
+      k                = k,
+      nodeIdCol        = "node_ID"
+    )
 
 
-        val nodePartOutDF = nodeAssignmentDF.mapPartitions { it =>
+
+    // -----------------------------------------------------------
+    // INITIAL PARTITIONING STEP (KaHIP)
+    // -----------------------------------------------------------
+    val kaffpaPath  = new File(s"$rootDir/tools/kahip/deploy/kaffpa")
+    val checkerPath = new File(s"$rootDir/tools/kahip/deploy/graph_checker")
+
+    val kahipCfg = KaHIPConfig(
+      kaffpa        = kaffpaPath,
+      graphChecker  = if (checkerPath.exists()) Some(checkerPath) else None,
+      mode          = "strong",                 // fast | eco | strong (your runner)
+      k             = k,
+      seeds         = Seq(42, 7, 13, 101, 202),
+      imbalance     = 0.05,
+      mmapIO        = false,
+      validateGraph = false,
+      extraArgs     = Seq.empty
+    )
+
+    val graphFile = new File(s"$outBase/coarsened.graph")
+    val outPart   = new File(s"$outBase/coarsened.part")
+    val workDir   = new File(rootDir)
+
+   
+    val idMapPath = s"$outBase/supernode_idmap_parquet"
+    val idMapCleanDF = spark.read.parquet(idMapPath)
+      .select(
+        trim(col("sid")).cast("string").as("sid"),
+        col("vid").cast("int").as("vid")
+      )
+      .dropDuplicates("sid")
+      .persist(StorageLevel.MEMORY_AND_DISK)
+
+    println(s"[DEBUG] idMapPath=$idMapPath")
+    idMapCleanDF.printSchema()
+
+    
+    val supernodesPath = s"$outBase/coarsened_nodes_parquet"
+    val supernodesDF   = spark.read.parquet(supernodesPath)
+
+    val weightCol =
+      if (supernodesDF.columns.contains("weight")) "weight"
+      else if (supernodesDF.columns.contains("numNodes")) "numNodes"
+      else if (supernodesDF.columns.contains("size")) "size"
+      else throw new IllegalArgumentException(
+        s"Cannot find weight column. Available: ${supernodesDF.columns.mkString(",")}"
+      )
+
+    val supernodeWeights: Array[Long] =
+      supernodesDF
+        .select(trim(col("sid")).cast("string").as("sid"), col(weightCol).cast("long").as("w"))
+        .join(idMapCleanDF, Seq("sid"), "inner")
+        .groupBy(col("vid"))
+        .agg(max(col("w")).as("w"))
+        .orderBy(col("vid").asc)
+        .select(col("w"))
+        .as[Long]
+        .collect()
+
+    println(s"[KaHIP] Loaded supernodeWeights = ${supernodeWeights.length}")
+
+    val assignment: Array[Int] =
+      KaHIPRunner.runBest(
+        cfg              = kahipCfg,
+        graphFile        = graphFile,
+        outPartFile      = outPart,
+        workingDir       = workDir,
+        vertexWeightsOpt = Some(supernodeWeights)
+      )
+
+    println(s"[KaHIP] Done. Wrote: ${outPart.getAbsolutePath}")
+    println(s"[KaHIP] Assignments: ${assignment.length} vertices")
+
+
+
+    // -----------------------------------------------------------
+    // UNCOARSENING STEP (NO-SPLIT gM => sid == g_group_merged)
+    // -----------------------------------------------------------
+    val nodesSidDF = spark.read.parquet(nodesParquetPath)
+      .select(
+        col("node_ID").cast("long").as("node_ID"),
+        trim(col("g_group_merged")).cast("string").as("sid")
+      )
+
+    val bcPart = spark.sparkContext.broadcast(assignment)
+
+    val nodePartOutDF = nodesSidDF
+        .join(idMapCleanDF, Seq("sid"), "left")
+        .select(col("node_ID"), col("sid"), col("vid").cast("long").as("vid"))
+        .mapPartitions { it =>
             val part = bcPart.value
             it.map { row =>
-                    val nodeId = row.getAs[Long]("node_ID")
-                    val vidOpt = Option(row.getAs[Integer]("vid"))
-                    val p =
-                    vidOpt match {
-                        case None => -1
-                        case Some(vid1) =>
-                        val idx = vid1 - 1
-                        if (idx < 0 || idx >= part.length) -1 else part(idx)
-                    }
-                    (nodeId, p)
-                }
+            val nodeId = row.getAs[Long]("node_ID")
+            val sid    = row.getAs[String]("sid")
+            val vidOpt = Option(row.getAs[Long]("vid"))   
+
+            val p = vidOpt match {
+                case None => -1
+                case Some(vid1) =>
+                val idx = (vid1 - 1).toInt
+                if (idx < 0 || idx >= part.length) -1 else part(idx)
             }
-            .toDF("node_ID", "partition")
+            (nodeId, sid, p)
+            }
+        }
+        .toDF("node_ID", "sid", "partition")
+        .persist(StorageLevel.MEMORY_AND_DISK)
 
-        
-        val uncoarsenedDir = s"$rootDir/data/uncoarsened.part.dir"
-        val uncoarsenedOut = new File(s"$rootDir/data/uncoarsened.part")
-        nodePartOutDF
-            .orderBy(col("node_ID"))
-            .select(col("partition").cast("string"))
-            .write.mode("overwrite")
-            .text(uncoarsenedDir)
-       
+   
+    val uncoarsenedDir = s"$outBase/uncoarsened.part.dir"
+    val uncoarsenedOut = new File(s"$outBase/uncoarsened.part")
 
-        import java.nio.file.{Files, Paths, StandardCopyOption}
-        val partFile = new File(uncoarsenedDir).listFiles()
-            .find(f => f.getName.startsWith("part-") && f.getName.endsWith(".txt"))
-            .getOrElse(throw new RuntimeException(s"No part-*.txt found in $uncoarsenedDir"))
+    nodePartOutDF
+        .orderBy(col("node_ID"))
+        .select(col("partition").cast("string"))
+        .write.mode("overwrite")
+        .text(uncoarsenedDir)
 
-        Files.move(
-            partFile.toPath,
-            uncoarsenedOut.toPath,
-            StandardCopyOption.REPLACE_EXISTING
-        )
-        println(s"[UNCOARSENING] Done. Wrote: ${uncoarsenedOut.getAbsolutePath}")
+    
 
+    val partFile = new File(uncoarsenedDir).listFiles()
+      .find(f => f.getName.startsWith("part-") && f.getName.endsWith(".txt"))
+      .getOrElse(throw new RuntimeException(s"No part-*.txt found in $uncoarsenedDir"))
 
-        /*val outDir = s"$rootDir/data/uncoarsened.part.dir"
-            nodePartDF
-                .orderBy(col("node_ID"))
-                .select(col("part").cast("string"))
-                .write.mode("overwrite")
-                .text(outDir)
-
-         val outSingle = s"$rootDir/data/uncoarsened.part"
-            nodePartDF
-                .orderBy(col("node_ID"))
-                .select(col("part").cast("string"))
-                .coalesce(1)
-                .write.mode("overwrite")
-                .text(outSingle)
-
-            println(s"[UNCOARSENING] Wrote single-file output (as a folder) to: $outSingle")
-        */
+    java.nio.file.Files.move(
+      partFile.toPath,
+      uncoarsenedOut.toPath,
+      StandardCopyOption.REPLACE_EXISTING
+    )
+    println(s"[UNCOARSENING] Done. Wrote: ${uncoarsenedOut.getAbsolutePath}")
 
 
 
-        // -----------------------------------------------------------
-        // REFINEMENT STEP
-        // -----------------------------------------------------------
 
-        val nodesWithPart = spark.read.parquet(nodesParquetPath)   
-        val rels = spark.read.parquet(relsParquetPath)            
+    // ------------------------------------------------------------
+    // REFINE-PREP: build nodesWithPart with the columns refinement expects
+    // Required by RefinementSpark.refineByGroups:
+    // nodeIdCol, groupCol, partCol must exist in nodesDF
+    // ------------------------------------------------------------
+      val nodesBaseDF = spark.read.parquet(nodesParquetPath)
+      .select(
+          col("node_ID").cast("long").as("node_ID"),
+          trim(col("g_group_merged")).cast("string").as("sid")   // sid = gM
+      )
 
-        val refinedNodesDF = RefinementSpark.refineByGroups(
-            spark = spark,
-            nodesDF = nodesWithPart,
-            relsDF = rels,
-            cfg = RefinementSpark.Config(k = kahipCfg.k, maxIters = 10, maxMovesPerIter = 2000),
-            nodeIdCol = "node_ID",
-            groupCol  = "g_group_merged",
-            partCol   = "partition",
-            srcCol    = "uId",       
-            dstCol    = "vId",
-            weightColOpt = Some("weight") 
-        )
+      val nodesBaseCleanDF = nodesBaseDF
+      .groupBy("node_ID")
+      .agg(min(col("sid")).as("sid"))
 
-        refinedNodesDF.write.mode("overwrite").parquet(s"$rootDir/data/refinement.parquet")
 
-        spark.stop()
-        println("[MAIN] Partitioning pipeline- Refinement finished.")
-    }
+      val nodePartOutUniqueDF = nodePartOutDF
+      .select(col("node_ID").cast("long").as("node_ID"), col("partition").cast("int").as("partition"))
+      .groupBy("node_ID")
+      .agg(max(col("partition")).as("partition"))
+
+
+      val nodesWithPart = nodesBaseCleanDF
+      .join(nodePartOutUniqueDF, Seq("node_ID"), "left")
+      .withColumn("partition", coalesce(col("partition"), lit(-1)))
+      .withColumnRenamed("sid", "g_group_merged")             
+      .select("node_ID", "g_group_merged", "partition")
+      .persist(StorageLevel.MEMORY_AND_DISK)
+
+
+      val w = Window.partitionBy("g_group_merged").orderBy(desc("cnt"))
+
+      val gmMajorityPartDF =
+      nodesWithPart
+          .groupBy("g_group_merged", "partition")
+          .agg(count(lit(1)).as("cnt"))
+          .withColumn("rn", row_number().over(w))
+          .filter(col("rn") === 1)
+          .select(col("g_group_merged"), col("partition").as("gm_partition"))
+
+
+      val nodesWithPartFixed =
+      nodesWithPart
+          .join(gmMajorityPartDF, Seq("g_group_merged"), "left")
+          .drop("partition")
+          .withColumnRenamed("gm_partition", "partition")
+          .persist(StorageLevel.MEMORY_AND_DISK)
+
+
+
+      // ------------------------------------------------------------
+      // Sanity checks (keep them)
+      // ------------------------------------------------------------
+      val miss = nodesWithPartFixed.filter(col("partition") === -1).count()
+      require(miss == 0, s"[FATAL] nodesWithPartFixed has $miss nodes with -1 partition")
+
+      val inconsistent = nodesWithPartFixed
+      .groupBy("g_group_merged")
+      .agg(countDistinct("partition").as("pCnt"))
+      .filter(col("pCnt") > 1)
+
+      require(inconsistent.count() == 0, "Still inconsistent after majority repair (should not happen).")
+
+
+
+      // ------------------------------------------------------------
+      // Load & prepare edges (type + filter)
+      // ------------------------------------------------------------
+      val relsRaw = spark.read.parquet(relsParquetPath)
+      .select(
+          col("src_ID").cast("long").as("src_ID"),
+          col("dst_ID").cast("long").as("dst_ID")
+      )
+
+      val nodeIdsDF = nodesWithPart.select(col("node_ID")).distinct()
+
+      val rels = relsRaw
+      .join(broadcast(nodeIdsDF.withColumnRenamed("node_ID", "src_ID")), Seq("src_ID"), "inner")
+      .join(broadcast(nodeIdsDF.withColumnRenamed("node_ID", "dst_ID")), Seq("dst_ID"), "inner")
+      .persist(StorageLevel.MEMORY_AND_DISK)
+
+
+
+      // ------------------------------------------------------------
+      // Call refinement with CORRECT column names
+      // ------------------------------------------------------------
+      val refinedNodesDF = RefinementSpark.refineByGroups(
+          spark    = spark,
+          nodesDF  = nodesWithPartFixed,
+          relsDF   = rels,
+          cfg      = RefinementSpark.Config(
+              k                   = kahipCfg.k,
+              maxIters            = 2,
+              maxMovesPerIter     = 200,
+              minGain             = 5L,
+              imbalance           = 1.02,
+              shuffleParts        = 64,
+              broadcastNodeToGroup = true
+          ),
+          nodeIdCol    = "node_ID",
+          groupCol     = "g_group_merged",   
+          partCol      = "partition",
+          srcCol       = "src_ID",
+          dstCol       = "dst_ID",
+          weightColOpt = None
+
+      ).persist(StorageLevel.MEMORY_AND_DISK)
+
+
+
+    // -----------------------------------------------------------
+    // BUILD sHINER INPUT FROM ORIGINAL DATA
+    // -----------------------------------------------------------
+
+    val nodesOutPath  = s"$baseDir/nodes_final.parquet"
+    val relsOutPath   = s"$baseDir/relations_final.parquet"
+    val intraOnly     = true
+
+    // 1. DEFINE nodesOrigDF and relsOrigDF (Reading from your annotated parquet paths)
+    val nodesOrigDF = spark.read.parquet(nodesParquetPath)
+    val relsOrigDF  = spark.read.parquet(relsParquetPath)
+
+    // 2. DEFINE THE CONFIG
+    val cfgSHINER = buildSHINERinput.Config(
+      keepOnlyIntraPartitionEdges = intraOnly
+    )
+
+    // 3. CALL THE BUILD FUNCTIONS
+    val nodesFinalDF = buildSHINERinput.buildNodesFinal(nodesOrigDF, refinedNodesDF)
+    val relsFinalDF  = buildSHINERinput.buildRelsFinal(relsOrigDF, nodesFinalDF, cfgSHINER)
+
+    // 4. DEFENSIVE NODE MAPPING
+    val nodesForShiner = nodesFinalDF.select(
+        nodesFinalDF("node_ID").as("id"),
+        nodesFinalDF("partition"),
+        (if (nodesFinalDF.columns.contains("labels")) nodesFinalDF("labels") 
+         else if (nodesFinalDF.columns.contains("label")) nodesFinalDF("label") 
+         else lit("Person")).as("label"),
+        (if (nodesFinalDF.columns.contains("properties_json")) nodesFinalDF("properties_json") 
+         else if (nodesFinalDF.columns.contains("properties")) nodesFinalDF("properties") 
+         else lit("{}")).as("properties")
+    )
+
+    // 5. DEFENSIVE EDGE MAPPING 
+    val relsForShiner = relsFinalDF.select(
+        relsFinalDF("src"),
+        relsFinalDF("dst"),
+        relsFinalDF("partition"), 
+        (if (relsFinalDF.columns.contains("label")) relsFinalDF("label") 
+         else if (relsFinalDF.columns.contains("rel_Type")) relsFinalDF("rel_Type")
+         else lit("KNOWS")).as("label"),
+        lit("{}").as("properties")
+    )
+
+    // 6. WRITE OUTPUTS
+    nodesForShiner.write.mode("overwrite").parquet(nodesOutPath)
+    relsForShiner.write.mode("overwrite").parquet(relsOutPath)
+
+    println(s"[OK] SUCCESS: sHINER input files written to $baseDir")
+
+    println("[DEBUG] refinedNodesDF partition distribution:")
+    refinedNodesDF.groupBy("partition").count().orderBy(desc("count")).show(20, false)
+
+
+    idMapCleanDF.unpersist()
+    nodePartOutDF.unpersist()
+    nodesWithPart.unpersist()
+    refinedNodesDF.unpersist()
+
+    spark.stop()
+  }
 }

@@ -16,14 +16,19 @@ object Main {
             ConfigFactory.parseFile(file).resolve()
         }
 
-        val inputRootDir = conf.getString("constraintSerializer.inputRoot")   
+        val inputRootDir = conf.getString("constraintSerializer.inputRoot")
+        val shinerInputRootDir = conf.getString("constraintSerializer.shinerInputRoot")
         val defaultVer   = conf.getString("constraintSerializer.defaultVersion") 
-        val outputRootDir= conf.getString("constraintSerializer.outputRoot")   
-
+        val outputRootDir= conf.getString("constraintSerializer.outputRoot") 
+        
         val inputRoot = Paths.get(inputRootDir)
         val version   = if (args.nonEmpty) args(0) else defaultVer
         val outRoot   = Paths.get(outputRootDir)
 
+        println("[INFO] Starting Shiner Constraint Serialization...")
+        shinerSerializer.processAll(inputRoot, version, outRoot)
+        println("[INFO] Serialization Complete.")
+       
 
         ConstraintSerializer.processAll(inputRoot, version, outRoot)
     }

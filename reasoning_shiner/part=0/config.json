@@ -1,0 +1,17 @@
+{
+  "nodes": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0",
+  "edges": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0",
+  "constraints": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/ggds/config.json",
+  "query": "CONSTRUCT (n) MATCH (n)",
+  "jdbcurl": "none",
+  "user": "none",
+  "username": "none",
+  "pwd": "none",
+  "password": "none",
+  "rawoath": "none",
+  "rawurl": "none",
+  "rawsave": "none",
+  "rawpath": "none",
+  "path": "none",
+  "savegraph": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output"
+}

@@ -1,0 +1,16 @@
+[
+{"fromId":"557","toId":"556","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"557","toId":"556","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"558","toId":"556","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"558","toId":"556","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"559","toId":"556","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"559","toId":"556","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"561","toId":"556","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"561","toId":"556","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"564","toId":"558","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"564","toId":"558","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"565","toId":"564","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"565","toId":"564","label":"REPLY_OF","properties":"{}","inferred":true},
+{"fromId":"567","toId":"556","label":"REPLY_OF","properties":"{}","inferred":false},
+{"fromId":"567","toId":"556","label":"REPLY_OF","properties":"{}","inferred":true}
+]

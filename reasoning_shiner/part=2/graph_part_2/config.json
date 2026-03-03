@@ -1,0 +1,18 @@
+{
+  "graphName": "graph_part_2",
+  "graphRootDir": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/part=2/graph_part_2",
+  "vertexLabels": [
+    "Comment",
+    "Forum",
+    "Person"
+  ],
+  "edgeLabels": [
+    "HAS_MEMBER",
+    "HAS_MODERATOR",
+    "KNOWS",
+    "REPLY_OF"
+  ],
+  "pathLabels": [],
+  "edgeRestrictions": [],
+  "pathRestrictions": []
+}

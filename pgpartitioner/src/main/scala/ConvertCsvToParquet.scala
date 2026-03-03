@@ -1,4 +1,4 @@
-package exportModule
+package pgpartitioner
 
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
@@ -29,15 +29,12 @@ object CsvToParquet {
 
         val rootDir         = conf.getString("paths.rootDir")
         val outputDir       = s"$rootDir/output/neo4jExport"
-
         val nodesCsvPath     = s"$outputDir/nodes_annotated.csv"
         val relsCsvPath      = s"$outputDir/relations_annotated.csv"
         val nodesParquetPath = s"$outputDir/nodes_annotated.parquet"
         val relsParquetPath  = s"$outputDir/relations_annotated.parquet"
-
         val jsonConstraints  = s"$rootDir/JsonOutput/ldbc/v1/constraints.jsonl"
         val neo4jHome        = "/home/ymeralli/neo4j-community-4.4.12" 
-
         val appName  = conf.getString("sparkParquet.appName")
         val master  = conf.getString("sparkParquet.master")
 
@@ -61,9 +58,27 @@ object CsvToParquet {
         spark.sparkContext.setLogLevel("WARN")
 
 
+
+        // -----------------------------------------------------------
+        // 0) ADD NORMALIZATION FOR LABELS - NEW
+        // -----------------------------------------------------------
+        val labelAliases: Map[String, String] = Map(
+            "STUDIES_AT" -> "STUDY_AT",
+            "WORKS_AT"   -> "WORK_AT"
+            )
+
+        val normLabel = udf { s: String =>
+            if (s == null) null
+            else {
+                val t = s.trim.toUpperCase.replaceAll("\\s+", "_")
+                labelAliases.getOrElse(t, t)
+            }
+        }
+
+
         // -----------------------------------------------------------
         // 1) NODES: CSV -> Parquet
-        // -----------------------------------------------------------1
+        // -----------------------------------------------------------
         val nodesDf = spark.read
             .option("header", "true")
             .option("inferSchema", "true")   
@@ -72,14 +87,31 @@ object CsvToParquet {
             .option("multiLine", "false")
             .csv(nodesCsvPath)
 
+
+
+        val nodesDfNorm =
+            if (nodesDf.columns.contains("label"))
+                nodesDf.withColumn("label", normLabel(col("label")))
+            else nodesDf
+
         println(s"[PARQUET] Nodes schema:")
+        nodesDfNorm.printSchema()
+
+        nodesDfNorm.write
+            .mode("overwrite")
+            .parquet(nodesParquetPath)
+
+        println(s"[PARQUET] Nodes written to: $nodesParquetPath")
+
+
+        /*println(s"[PARQUET] Nodes schema:")
         nodesDf.printSchema()
 
         nodesDf.write
             .mode("overwrite")
             .parquet(nodesParquetPath)
 
-        println(s"[PARQUET] Nodes written to: $nodesParquetPath")
+        println(s"[PARQUET] Nodes written to: $nodesParquetPath")*/
 
 
         // -----------------------------------------------------------
@@ -93,12 +125,31 @@ object CsvToParquet {
             .option("multiLine", "false")
             .csv(relsCsvPath)
 
+
+
+        val relsDfNorm =
+            if (relsDf.columns.contains("label"))
+                relsDf.withColumn("label", normLabel(col("label")))
+            else if (relsDf.columns.contains("rel_Type"))
+                relsDf.withColumn("rel_Type", normLabel(col("rel_Type")))
+            else relsDf
+
         println(s"[PARQUET] Relationships schema:")
+        relsDfNorm.printSchema()
+
+        relsDfNorm.write
+            .mode("overwrite")
+            .parquet(relsParquetPath)
+
+
+        println(s"[PARQUET] Relationships written to: $relsParquetPath")
+
+        /*println(s"[PARQUET] Relationships schema:")
         relsDf.printSchema()
 
         relsDf.write
             .mode("overwrite")
-            .parquet(relsParquetPath)
+            .parquet(relsParquetPath)*/
 
 
         // ------------------------------------------------------------------
@@ -108,12 +159,12 @@ object CsvToParquet {
         val relsCnt  = spark.read.parquet(relsParquetPath)
 
         println("=== Nodes schema ===")
-        nodesDf.printSchema()
-        println(s"Nodes count = ${nodesDf.count()}")
+        nodesDfNorm.printSchema()
+        println(s"Nodes count = ${nodesDfNorm.count()}")
 
         println("=== Relationships schema ===")
-        relsDf.printSchema()
-        println(s"Relationships count = ${relsDf.count()}")
+        relsDfNorm.printSchema()
+        println(s"Relationships count = ${relsDfNorm.count()}")
 
         println(s"[PARQUET] Relationships written to: $relsParquetPath")
 

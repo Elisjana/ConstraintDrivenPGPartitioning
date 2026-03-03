@@ -1,0 +1,30 @@
+{
+  "graphName": "graph_all",
+  "graphRootDir": "/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/reasoning_shiner/whole_dataset/graph_all",
+  "vertexLabels": [
+    "Comment",
+    "Forum",
+    "Organisation",
+    "Person",
+    "Place",
+    "Tag"
+  ],
+  "edgeLabels": [
+    "HAS_CREATOR",
+    "HAS_INTEREST",
+    "HAS_MEMBER",
+    "HAS_MODERATOR",
+    "HAS_TAG",
+    "HAS_TYPE",
+    "IS_LOCATED_IN",
+    "IS_PART_OF",
+    "KNOWS",
+    "LIKES",
+    "REPLY_OF",
+    "STUDY_AT",
+    "WORK_AT"
+  ],
+  "pathLabels": [],
+  "edgeRestrictions": [],
+  "pathRestrictions": []
+}
