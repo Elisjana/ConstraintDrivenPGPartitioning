@@ -1,3 +1,5 @@
 [
-{"fromId": "p1", "toId": "c101", "label": "LIKES"}
+{"id":103079215574,"fromId":17592186045865,"toId":412316861281,"label":"LIKES","properties":{}},
+{"id":25769804202,"fromId":17592186045865,"toId":2061584304182,"label":"LIKES","properties":{}},
+{"id":25769804206,"fromId":2199023256181,"toId":2061584304182,"label":"LIKES","properties":{}}
 ]

@@ -1,14 +1,5 @@
 {
-  "files.watcherExclude": {
-    "**/target": true
-  },
-  
-  "metals.javaHome": "C:\\Tools\\jdk-11",
-  "java.configuration.runtimes": [
-    {
-      "name": "JavaSE-11",
-      "path": "C:\\Tools\\jdk-11",
-      "default": true
+    "files.watcherExclude": {
+        "**/target": true
     }
-  ]
 }

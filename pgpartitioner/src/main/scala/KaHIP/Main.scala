@@ -313,14 +313,17 @@ object MainPartitioner {
 
 
     // -----------------------------------------------------------
-    // BUILD sHINER INPUT FROM ORIGINAL DATA
+    // BUILD sHINER INPUT FROM ORIGINAL DATA (FINAL VERSION)
     // -----------------------------------------------------------
 
-    val nodesOutPath  = s"$baseDir/nodes_final.parquet"
-    val relsOutPath   = s"$baseDir/relations_final.parquet"
-    val intraOnly     = true
+    val nodesOutPath    = s"$baseDir/nodes_final.parquet"
+    val relsOutPath     = s"$baseDir/relations_final.parquet"
+    val nodesOutPathCSV = s"$baseDir/nodes_final.csv"
+    val relsOutPathCSV  = s"$baseDir/relations_final.csv"
 
-    // 1. DEFINE nodesOrigDF and relsOrigDF (Reading from your annotated parquet paths)
+    val intraOnly       = true
+
+    // 1. DEFINE nodesOrigDF and relsOrigDF
     val nodesOrigDF = spark.read.parquet(nodesParquetPath)
     val relsOrigDF  = spark.read.parquet(relsParquetPath)
 
@@ -333,39 +336,84 @@ object MainPartitioner {
     val nodesFinalDF = buildSHINERinput.buildNodesFinal(nodesOrigDF, refinedNodesDF)
     val relsFinalDF  = buildSHINERinput.buildRelsFinal(relsOrigDF, nodesFinalDF, cfgSHINER)
 
-    // 4. DEFENSIVE NODE MAPPING
+
+
+    // 4. IMPROVED NODE MAPPING: Fixes JSON and removes partition column 
     val nodesForShiner = nodesFinalDF.select(
-        nodesFinalDF("node_ID").as("id"),
-        nodesFinalDF("partition"),
-        (if (nodesFinalDF.columns.contains("labels")) nodesFinalDF("labels") 
-         else if (nodesFinalDF.columns.contains("label")) nodesFinalDF("label") 
-         else lit("Person")).as("label"),
-        (if (nodesFinalDF.columns.contains("properties_json")) nodesFinalDF("properties_json") 
-         else if (nodesFinalDF.columns.contains("properties")) nodesFinalDF("properties") 
-         else lit("{}")).as("properties")
+        col("node_ID").as("id"),
+        // Label logic
+        coalesce(
+          if (nodesFinalDF.columns.contains("labels")) col("labels") else lit(null),
+          if (nodesFinalDF.columns.contains("label")) col("label") else lit(null),
+          lit("Unknown") 
+        ).as("label"),
+        // Property logic: Cast to string and force closing brace if missing
+        // This regex checks if it ends with } and adds it if not.
+        when(
+          coalesce(
+            if (nodesFinalDF.columns.contains("properties_json")) col("properties_json") else lit(null),
+            if (nodesFinalDF.columns.contains("properties")) col("properties").cast("string") else lit(null),
+            lit("{}")
+          ).endsWith("}"), 
+          coalesce(
+            if (nodesFinalDF.columns.contains("properties_json")) col("properties_json") else lit(null),
+            if (nodesFinalDF.columns.contains("properties")) col("properties").cast("string") else lit(null),
+            lit("{}")
+          )
+        ).otherwise(
+          concat(
+            coalesce(
+              if (nodesFinalDF.columns.contains("properties_json")) col("properties_json") else lit(null),
+              if (nodesFinalDF.columns.contains("properties")) col("properties").cast("string") else lit(null),
+              lit("{}")
+            ), 
+            lit("}")
+          )
+        ).as("properties")
     )
 
-    // 5. DEFENSIVE EDGE MAPPING 
+    // 5. IMPROVED EDGE MAPPING: Maps to sHINER's 5-column requirement
     val relsForShiner = relsFinalDF.select(
-        relsFinalDF("src"),
-        relsFinalDF("dst"),
-        relsFinalDF("partition"), 
-        (if (relsFinalDF.columns.contains("label")) relsFinalDF("label") 
-         else if (relsFinalDF.columns.contains("rel_Type")) relsFinalDF("rel_Type")
-         else lit("KNOWS")).as("label"),
+        monotonically_increasing_id().as("id"), // sHINER edges need an ID
+        col("src").as("fromId"),
+        col("dst").as("toId"),
+        coalesce(
+          if (relsFinalDF.columns.contains("label")) col("label") else lit(null),
+          if (relsFinalDF.columns.contains("rel_Type")) col("rel_Type") else lit(null),
+          lit("UNDEFINED")
+        ).as("label"),
         lit("{}").as("properties")
     )
 
-    // 6. WRITE OUTPUTS
+
+
+
+
+   
+
+
+    // 6. WRITE OUTPUTS (Removing Partition column from final files)
     nodesForShiner.write.mode("overwrite").parquet(nodesOutPath)
     relsForShiner.write.mode("overwrite").parquet(relsOutPath)
 
-    println(s"[OK] SUCCESS: sHINER input files written to $baseDir")
+    // CSV Paths and Export
+    nodesForShiner.coalesce(1)
+      .write.mode("overwrite")
+      .option("header", "true")
+      .option("quote", "\"")
+      .option("escape", "\"")
+      .csv(nodesOutPathCSV)
 
-    println("[DEBUG] refinedNodesDF partition distribution:")
-    refinedNodesDF.groupBy("partition").count().orderBy(desc("count")).show(20, false)
+    relsForShiner.coalesce(1)
+      .write.mode("overwrite")
+      .option("header", "true")
+      .option("quote", "\"")
+      .option("escape", "\"")
+      .csv(relsOutPathCSV)
 
+    println(s"[OK] SUCCESS: Cleaned sHINER files (No partition col, Fixed JSON) written to $baseDir")
 
+    // Cleanup
     idMapCleanDF.unpersist()
     nodePartOutDF.unpersist()
     nodesWithPart.unpersist()

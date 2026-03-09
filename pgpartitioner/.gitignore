@@ -30,3 +30,7 @@ out/
 # === Metals (Scala language server) ===
 .metals/
 .bloop/
+
+external-jars/gcore-interpreter-ggd-1.0-snaphot-jar-with-dependency.jar*
+external-jars/gcore-interpreter-ggd-1.0-snaphot-jar-with-dependency.jar*.jar
+**/external-jars/*

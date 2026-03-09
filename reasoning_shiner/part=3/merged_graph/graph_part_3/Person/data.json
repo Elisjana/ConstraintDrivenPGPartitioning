@@ -1,8 +1,0 @@
-[
-{"id":"65","label":"Person","properties":"{\"birthday\":\"1989-06-15\"","inferred":false},
-{"id":"65","label":"Person","properties":"{}","inferred":true},
-{"id":"893","label":"Person","properties":"{\"birthday\":\"1985-10-30\"","inferred":false},
-{"id":"893","label":"Person","properties":"{}","inferred":true},
-{"id":"933","label":"Person","properties":"{\"birthday\":\"1989-12-03\"","inferred":false},
-{"id":"933","label":"Person","properties":"{}","inferred":true}
-]
