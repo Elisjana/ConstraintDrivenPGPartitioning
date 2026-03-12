@@ -93,11 +93,6 @@ object ShinerRunner {
     Seq(gPath, ggdFolder, finalOutputPath).foreach(p => fs.mkdirs(new HadoopPath(p)))
 
 
-    spark.conf.set("spark.ui.enabled", "false")
-    spark.conf.set("spark.sql.ui.retainedExecutions", "0")
-
-
-
     // 1. GLOBAL Label Extraction (Crucial for sHINER Schema)
     val nodesFull = spark.read.parquet(cfg.nodesFinalParquet)
     val relsFull = spark.read.parquet(cfg.relsFinalParquet)
@@ -249,8 +244,12 @@ object ShinerRunner {
       val originalDF = eShiner.filter(col("label") === lit(l))
 
       // Merge and remove duplicates based on fromId, toId, and label
-      val deduplicatedDF = inferredDF.unionByName(originalDF)
+      /*val deduplicatedDF = inferredDF.unionByName(originalDF)
+        .dropDuplicates("fromId", "toId", "label")*/
+
+      val deduplicatedDF = inferredDF.union(originalDF.select("fromId", "id", "label", "toId"))
         .dropDuplicates("fromId", "toId", "label")
+
 
       writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
       println(s"Consolidated and deduplicated edge label: $l")

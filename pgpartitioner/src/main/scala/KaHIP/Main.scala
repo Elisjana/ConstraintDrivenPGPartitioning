@@ -386,12 +386,6 @@ object MainPartitioner {
     )
 
 
-
-
-
-   
-
-
     // 6. WRITE OUTPUTS (Removing Partition column from final files)
     nodesForShiner.write.mode("overwrite").parquet(nodesOutPath)
     relsForShiner.write.mode("overwrite").parquet(relsOutPath)

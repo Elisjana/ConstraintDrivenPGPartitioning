@@ -25,11 +25,13 @@ object Main {
         val version   = if (args.nonEmpty) args(0) else defaultVer
         val outRoot   = Paths.get(outputRootDir)
 
-        println("[INFO] Starting Shiner Constraint Serialization...")
-        shinerSerializer.processAll(inputRoot, version, outRoot)
-        println("[INFO] Serialization Complete.")
-       
-
+        println("[INFO] Starting Constraint Serialization...")
         ConstraintSerializer.processAll(inputRoot, version, outRoot)
+       
+        println("[INFO] Starting shiner Constraint Serialization...")
+        shinerSerializer.processAll(inputRoot, version, outRoot)
+        
+
+        println("[INFO] Serialization Complete.")
     }
 }

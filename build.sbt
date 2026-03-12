@@ -28,7 +28,7 @@ lazy val commonSettings = Seq(
   ),
   libraryDependencies ++= Seq(
     "com.typesafe" % "config" % "1.4.3",
-    "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV // Moved here
+    "org.neo4j.driver" % "neo4j-java-driver" % neo4jDriverV 
   ),
   Test / fork := true,
   Test / parallelExecution := false
@@ -91,14 +91,13 @@ lazy val exportModule = (project in file("exportModule"))
 lazy val shinerModule = (project in file("shinerModule"))
   .settings(
     name := "shinerModule",
-    scalaVersion := scala211, // <--- Isolated Scala Version
+    scalaVersion := scala211,
     
-    // Explicitly use older Spark for 2.11 compatibility
     libraryDependencies ++= Seq(
       "org.apache.spark" %% "spark-core" % sparkV2,
       "org.apache.spark" %% "spark-sql"  % sparkV2,
       "com.typesafe"      % "config"     % "1.3.4",
-      "com.lihaoyi"      %% "ujson"      % "0.7.1", // Legacy version
+      "com.lihaoyi"      %% "ujson"      % "0.7.1",
       "com.google.inject" % "guice"      % "4.0"
     ),
 
@@ -110,8 +109,23 @@ lazy val shinerModule = (project in file("shinerModule"))
     },
 
     Compile / run / fork := true,
-    javaOptions ++= Seq("-Xms1G", "-Xmx4G")
+
+    // ADD THIS LINE TO FIX THE @.tmp ERROR:
+    fork / javaOptions ++= Seq("-Dsbt.launcher.arguments.file=false"),
+    
+    javaHome := Some(file("/usr/lib/jvm/java-1.8.0-openjdk-amd64")),
+
+    javaOptions += "-Dsbt.jdk.home=" + "/usr/lib/jvm/java-1.8.0-openjdk-amd64",
+    javaOptions += "-Dsbt.launcher.arguments.file=false",
+
+    // COMBINE ALL OPTIONS HERE
+    javaOptions ++= Seq(
+      "-Xms1G", 
+      "-Xmx4G",
+      "-Dspark.master=local[*]"
+    )
   )
+
   // Note: No dependsOn(utils) here because utils is 2.12. 
   // shinerModule must be self-contained or use its own internal utils.
 

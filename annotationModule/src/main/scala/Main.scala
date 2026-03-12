@@ -1,9 +1,8 @@
 package annotationModule
 
-import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig}
+import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig, Transaction, TransactionWork}
 import com.typesafe.config.{Config, ConfigFactory}
 import java.io.File
-
 
 object Main {
 
@@ -16,12 +15,10 @@ object Main {
             ConfigFactory.parseFile(file).resolve()
         }
 
-        //################################################################### READ INPUT ################################################################################################
-        val path =
-            if (args.nonEmpty) args(0)
-            else conf.getString("paths.jsonConstraints")
+        // --- 1. READ INPUT ---
+        val path = if (args.nonEmpty) args(0) else conf.getString("paths.jsonConstraints")
 
-        //################################################################### NEO4J CONFIGURATIONS #######################################################################################
+        // --- 2. NEO4J CONFIGURATIONS ---
         val uri  = conf.getString("neo4j.uri")
         val db   = conf.getString("neo4j.db")
         val user = conf.getString("neo4j.user")
@@ -29,91 +26,67 @@ object Main {
 
         val limit: Int = conf.getInt("query-tuning.limit")
         val batchSize: Int = conf.getInt("query-tuning.maxbatchsize")
-        val pageSize: Int = conf.getInt("query-tuning.pageSize")
-
-        val maxPreview: Int = conf.getInt("query-tuning.maxRowsPreview")
-
-        val constraintBatchSizebatchSize: Int = conf.getInt("constraint-tuning.constraintBatchSize")
-
+        val constraintBatchSize: Int = conf.getInt("constraint-tuning.constraintBatchSize")
 
         println(s"[main] Loading constraints from: $path")
-        val constraints = SemanticGroupAnnotation.loadConstraints(path, echo = true)
-
+        val constraints = SemanticAnnotation.loadConstraints(path, true)
         println(s"[main] Total constraints loaded: ${constraints.size}")
-        println(s"[main] Loading maxRows: $maxPreview")
-        println(s"[main] Loading batchsize: $batchSize")
       
         var parsed = 0
         var ok     = 0
         var fail   = 0
 
-        //################################################################### CONNECT ONCE TO NEO4J AND RUN ANNOTATIONS #######################################################################################
+        // --- 3. CONNECT TO NEO4J ---
         val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
         try {
             val session = driver.session(SessionConfig.forDatabase(db))
             try {
+                // Connection Check
                 val ping = session.run("RETURN 1 AS ok").single().get("ok").asInt()
-                if (ping == 1) 
-                    println("Connected to Neo4j successfully! Authentication OK.")
+                if (ping == 1) println("Connected to Neo4j successfully!")
 
+                // --- 4. AUTO-RESET (CLEAN OLD DATA) ---
+                println("[main] Cleaning old annotation properties to ensure fresh results...")
+                session.writeTransaction(new TransactionWork[Unit] {
+                    override def execute(tx: Transaction): Unit = {
+                        tx.run("MATCH (n) REMOVE n.g_group, n.g_group_sig, n.g_group_merged, n.g_group_merged_key")
+                    }
+                })
 
+                // --- 5. RUN PHASE 1: STRUCTURAL TAGGING ---
                 constraints.foreach { c =>
                     parsed += 1
                     try {
-                        println("\n==================================================")
-                        println(s"Running annotation for: ${c.id} (${c.ctype})")
-                        println("====================================================")
-
-                        SemanticGroupAnnotation.runConstraint(
-                            session       = session,
-                            c             = c,
-                            isDebugMode   = true,       
-                            maxRowsPreview = Some(maxPreview),  
-                            batchSize     = constraintBatchSizebatchSize
-                        )
-
+                        println(s"\n[Phase 1] Processing: ${c.id}")
+                        SemanticAnnotation.runConstraint(session, c, true, constraintBatchSize)
                         ok += 1
-
                     } catch {
                         case e: Exception =>
-                        println(s"[${c.id}] run failed: ${e.getMessage}")
-                        e.printStackTrace()
-
-                        fail += 1
+                            println(s"[${c.id}] run failed: ${e.getMessage}")
+                            fail += 1
                     }
                 }
 
-                SemanticGroupAnnotation.ensureGroupIndex(session, label = "Entity")
-                
-                SemanticGroupAnnotation.assignAllUnmatchedToFallbackGroupAllLabels(session, "g_OTHER", batchSize)
+                // --- 6. RUN PHASE 2: HIERARCHICAL MERGE ---
+                println("\n" + "=" * 50)
+                println("[Phase 2] Computing maximal structural merges...")
+                println("=" * 50)
+                SemanticAnnotation.computeMergedGroupsAllLabels(session, constraints)
 
-                SemanticGroupAnnotation.printGroupStats(session)
+                // --- 7. POST-PROCESSING & FINAL SUMMARY ---
+                SemanticAnnotation.ensureGroupIndex(session, "Entity")
+                SemanticAnnotation.assignAllUnmatchedToFallbackGroupAllLabels(session, "g_OTHER", batchSize)
 
-                SemanticGroupAnnotation.printMultiGroupStatsAllLabels(session, constraints)
-
-                SemanticGroupAnnotation.computeMergedGroupsAllLabels(
-                    session      = session,
-                    constraints  = constraints,
-                    batchSize    = limit  
-                )
-
-                SemanticGroupAnnotation.printMergedGroupStatsAllLabels(
-                    session           = session,
-                    maxGroupsPerLabel = limit  
-                )
-
-
+                // This will now show the beautiful aggregated summary we built
+                SemanticAnnotation.printMergedGroupStatsAllLabels(session, limit)
 
             } finally {
                 session.close()
             }
-
-        }finally {
+        } finally {
             driver.close()
         }
 
-        println("\n\n")
-        println(s"Annotation completed. Parsed: $parsed, Succeeded: $ok, Failed: $fail.")
-        
+        println(s"\nAnnotation completed. Parsed: $parsed, Succeeded: $ok, Failed: $fail.")
     }
 }

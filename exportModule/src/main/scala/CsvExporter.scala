@@ -1,17 +1,29 @@
 package exportModule
 
-import java.io.{BufferedWriter, FileWriter}
+import java.io.{BufferedWriter, FileWriter, File} 
 import scala.collection.JavaConverters._
 import org.neo4j.driver.Session
 
 object CsvExporter {
 
 
+    private def ensureDirectoryExists(filePath: String): Unit = {
+        val file = new File(filePath)
+        val parent = file.getParentFile
+        if (parent != null && !parent.exists()) {
+        println(s"[io] Creating missing directory: ${parent.getAbsolutePath}")
+        parent.mkdirs() // This creates the entire folder tree (mkdir -p)
+        }
+    }
+
     //################################################################### EXPORT NODES TO CSV ################################################################################################
     def exportNodes(
             session: Session,
             outPath: String
         ): Unit = {
+
+
+        ensureDirectoryExists(outPath)
 
         println(s"[EXPORT] Writing nodes CSV → $outPath")
         val writer = new BufferedWriter(new FileWriter(outPath))
@@ -79,6 +91,8 @@ object CsvExporter {
             session: Session,
             outPath: String
         ): Unit = {
+
+        ensureDirectoryExists(outPath)
 
         println(s"[EXPORT] Writing relationships CSV → $outPath")
         val writer = new BufferedWriter(new FileWriter(outPath))

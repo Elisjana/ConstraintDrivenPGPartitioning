@@ -716,7 +716,7 @@ object SemanticGroupAnnotation {
     ): Unit = {
 
         val labels = fetchAllNodeLabels(session)
-        println(s"[multi-groups] Will scan labels (sampled, limit=1000): ${labels.mkString(", ")}")
+        println(s"[multi-groups] Will scan labels (sampled, limit=100): ${labels.mkString(", ")}")
 
         labels.foreach { lbl =>
             printMultiGroupStatsForLabel(

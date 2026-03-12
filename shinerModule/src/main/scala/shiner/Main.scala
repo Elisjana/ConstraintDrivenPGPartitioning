@@ -15,7 +15,15 @@ object Main {
       ConfigFactory.parseFile(configFile).resolve()
     }
 
-    val spark = SparkSession.builder().master("local[*]").getOrCreate()
+    //al spark = SparkSession.builder().master("local[*]").getOrCreate()
+
+    val spark = SparkSession.builder()
+      .appName("shinerModule")
+      .master("local[*]")
+      .config("spark.sql.ui.retainedExecutions", "0") 
+      .config("spark.ui.enabled", "false")                // Correct place
+      .getOrCreate()
+
 
     try {
       // Correct Syntax for Creating the Config

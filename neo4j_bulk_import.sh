@@ -3,7 +3,7 @@ set -euo pipefail
 set -x
 
 NEO4J_HOME="$HOME/neo4j-community-4.4.12"
-DATASET="/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/datasets/LDBC"
+DATASET="/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED"
 
 NEO4J_PORT=7687
 NEO4J_DB="neo4j"
@@ -54,8 +54,8 @@ fi
   --relationships=KNOWS="$DATASET/person_knows_person_0_0.csv" \
   --relationships=LIKES="$DATASET/person_likes_comment_0_0.csv" \
   --relationships=LIKES="$DATASET/person_likes_post_0_0.csv" \
-  --relationships=STUDIES_AT="$DATASET/person_studyAt_organisation_0_0.csv" \
-  --relationships=WORKS_AT="$DATASET/person_workAt_organisation_0_0.csv" \
+  --relationships=STUDY_AT="$DATASET/person_studyAt_organisation_0_0.csv" \
+  --relationships=WORK_AT="$DATASET/person_workAt_organisation_0_0.csv" \
   --relationships=HAS_CREATOR="$DATASET/post_hasCreator_person_0_0.csv" \
   --relationships=HAS_TAG="$DATASET/post_hasTag_tag_0_0.csv" \
   --relationships=IS_LOCATED_IN="$DATASET/post_isLocatedIn_place_0_0.csv" \
