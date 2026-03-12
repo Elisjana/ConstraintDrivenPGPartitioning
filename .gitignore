@@ -40,6 +40,7 @@ spark-*
 
 # Ignore everything inside datasets/
 datasets/LDBC/**
+datasets/LDBC_SAMPLE_DATA/**
 !datasets/LDBC/*.zip
 datasets/LDBC/ldbc_inputs1
 datasets/LDBC/ldbc_inputs2

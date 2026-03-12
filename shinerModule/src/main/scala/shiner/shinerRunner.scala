@@ -226,49 +226,68 @@ object ShinerRunner {
 
 
 
-    // 6. Output Consolidation
-  println("--- Starting Output Consolidation & Deduplication ---")
-  (allNodeLabels ++ allEdgeLabels).distinct.foreach { l =>
-    val labelDir = s"$finalOutputPath/$l"
-    val tempInferredPath = new HadoopPath(s"$finalOutputPath/$graphName/$l")
-    val finalDataPath = new HadoopPath(s"$labelDir/data.json")
-    
-    fs.mkdirs(new HadoopPath(labelDir))
+  // 6. Output Consolidation & Deduplication
+    println("--- Starting Output Consolidation & Deduplication ---")
+    (allNodeLabels ++ allEdgeLabels).distinct.foreach { l =>
+      val labelDir = s"$finalOutputPath/$l"
+      val tempInferredPath = new HadoopPath(s"$finalOutputPath/$graphName/$l")
+      val finalDataPath = new HadoopPath(s"$labelDir/data.json")
+      
+      fs.mkdirs(new HadoopPath(labelDir))
 
-    // If this is an EDGE label, we need to be careful about duplicates
-    if (allEdgeLabels.contains(l) && fs.exists(tempInferredPath)) {
-      /* We load the newly generated data and the original data into Spark 
-         to perform a high-performance distinct operation.
-      */
-      val inferredDF = spark.read.json(tempInferredPath.toString)
-      val originalDF = eShiner.filter(col("label") === lit(l))
+      if (fs.exists(tempInferredPath)) {
+        // A. Load new data from sHINER
+        var inferredDF = spark.read.json(tempInferredPath.toString)
+        
+        // B. FIX: Force the label column (Since sHINER folder name is the label)
+        inferredDF = inferredDF.withColumn("label", lit(l))
 
-      // Merge and remove duplicates based on fromId, toId, and label
-      /*val deduplicatedDF = inferredDF.unionByName(originalDF)
-        .dropDuplicates("fromId", "toId", "label")*/
+        if (allEdgeLabels.contains(l)) {
+          // --- EDGE PROCESSING ---
+          val originalDF = eShiner.filter(col("label") === lit(l))
+            .select("fromId", "id", "label", "toId")
 
-      val deduplicatedDF = inferredDF.union(originalDF.select("fromId", "id", "label", "toId"))
-        .dropDuplicates("fromId", "toId", "label")
+          // Standardize inferred schema for union
+          val inferredEdgeFixed = inferredDF.select("fromId", "id", "label", "toId")
 
+          val deduplicatedDF = inferredEdgeFixed.union(originalDF)
+            .dropDuplicates("fromId", "toId", "label")
 
-      writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
-      println(s"Consolidated and deduplicated edge label: $l")
-    } else {
-      // For nodes or labels without new inferences, use the standard streaming write
-      writePartFilesAsJsonArray(fs, tempInferredPath, finalDataPath)
+          writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+          println(s"Consolidated and deduplicated EDGE label: $l")
+
+        } else {
+          // --- NODE PROCESSING ---
+          val originalDF = nShiner.filter(col("label") === lit(l))
+            .select("id", "label")
+
+          // Standardize inferred schema for union
+          val inferredNodeFixed = inferredDF.select("id", "label")
+
+          val deduplicatedDF = inferredNodeFixed.union(originalDF)
+            .dropDuplicates("id")
+
+          writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+          println(s"Consolidated and deduplicated NODE label: $l")
+        }
+      } else {
+        // No new inferences, just copy the original filtered data
+        val originalOnly = if (allEdgeLabels.contains(l)) {
+          eShiner.filter(col("label") === lit(l)).select("fromId", "id", "label", "toId")
+        } else {
+          nShiner.filter(col("label") === lit(l)).select("id", "label")
+        }
+        writeJsonArrayStreaming(originalOnly, finalDataPath.toString, fs)
+      }
     }
-  }
   
-  // Optional: Clean up the messy internal shiner directory
-  try {
-    fs.delete(new HadoopPath(s"$finalOutputPath/$graphName"), true)
-  } catch { case _: Exception => }
-
-
-
+      
+      // Optional: Clean up the messy internal shiner directory
+      try {
+        fs.delete(new HadoopPath(s"$finalOutputPath/$graphName"), true)
+      } catch { case _: Exception => }
 
   }
-
 
 
   def runJarWithScriptCapture(home: String, jar: String, configDir: String, configFile: String, script: String, logPath: String): Int = {
