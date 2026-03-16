@@ -6,25 +6,26 @@ import org.neo4j.driver.Session
 
 object CsvExporter {
 
+    // Helper to escape quotes and wrap strings in quotes for CSV safety
+    private def csvQuote(value: String): String = {
+        if (value == null) "" 
+        else {
+            val escaped = value.replace("\"", "\"\"") // Escape quotes for CSV (double-quote style)
+            s""""$escaped"""" 
+        }
+    }
 
     private def ensureDirectoryExists(filePath: String): Unit = {
         val file = new File(filePath)
         val parent = file.getParentFile
         if (parent != null && !parent.exists()) {
-        println(s"[io] Creating missing directory: ${parent.getAbsolutePath}")
-        parent.mkdirs() // This creates the entire folder tree (mkdir -p)
+            println(s"[io] Creating missing directory: ${parent.getAbsolutePath}")
+            parent.mkdirs()
         }
     }
 
-    //################################################################### EXPORT NODES TO CSV ################################################################################################
-    def exportNodes(
-            session: Session,
-            outPath: String
-        ): Unit = {
-
-
+    def exportNodes(session: Session, outPath: String): Unit = {
         ensureDirectoryExists(outPath)
-
         println(s"[EXPORT] Writing nodes CSV → $outPath")
         val writer = new BufferedWriter(new FileWriter(outPath))
 
@@ -47,53 +48,35 @@ object CsvExporter {
             val result = session.run(q)
 
             while (result.hasNext) {
-
                 val rec     = result.next()
                 val nodeID  = rec.get("nodeID").asString()
                 val labs    = rec.get("labels").asList((v: AnyRef) => v.toString).asScala.mkString(";")
 
-                val rawG =
-                    if (rec.get("rawGroup").isNull) ""
-                    else rec.get("rawGroup").asString("")
-
-                val mergedG =
-                    if (rec.get("mergedGroup").isNull) ""
-                    else rec.get("mergedGroup").asString("")
-
-                val mergedKey =
-                    if (rec.get("mergedKey").isNull) ""
-                    else rec.get("mergedKey").asString("")
+                val rawG    = if (rec.get("rawGroup").isNull) "" else rec.get("rawGroup").asString("")
+                val mergedG = if (rec.get("mergedGroup").isNull) "" else rec.get("mergedGroup").asString("")
+                val mergedKey = if (rec.get("mergedKey").isNull) "" else rec.get("mergedKey").asString("")
 
                 val propsMap = rec.get("props").asMap().asScala
+                val filteredProps = propsMap.filter { case (k, _) => !k.startsWith("g_") && !k.startsWith("GGD_")}
 
-
-                val filteredProps = propsMap.filter { case (k, _) =>
-                        !k.startsWith("g_") && !k.startsWith("GGD_")}
-
-                val propsJson =filteredProps
+                val propsJson = filteredProps
                     .map { case (k, v) =>
-                        val escaped = v.toString.replace("\"", "\\\"")
+                        val escaped = v.toString.replace("\"", "\\\"") // JSON escape
                         "\"" + k + "\":\"" + escaped + "\""
                     }.mkString("{", ",", "}")
 
-                writer.write(s"$nodeID,$labs,$rawG,$mergedG,$mergedKey,$propsJson\n")
-                        }
+                // FIX: Wrap mergedKey and propsJson in csvQuote to prevent comma-splitting
+                writer.write(s"$nodeID,$labs,$rawG,$mergedG,${csvQuote(mergedKey)},${csvQuote(propsJson)}\n")
+            }
 
-            } finally {
-                writer.close()
+        } finally {
+            writer.close()
         }
-
-            println("[EXPORT] Nodes CSV finished!")
+        println("[EXPORT] Nodes CSV finished!")
     }
 
-    //################################################################### EXPORT RELATIONSHIPS TO CSV ################################################################################################
-    def exportRels(
-            session: Session,
-            outPath: String
-        ): Unit = {
-
+    def exportRels(session: Session, outPath: String): Unit = {
         ensureDirectoryExists(outPath)
-
         println(s"[EXPORT] Writing relationships CSV → $outPath")
         val writer = new BufferedWriter(new FileWriter(outPath))
 
@@ -105,12 +88,7 @@ object CsvExporter {
             MATCH (a)-[r]->(b)
             WHERE exists(a.g_group_merged) OR exists(b.g_group_merged)
             RETURN
-                toString(
-                CASE
-                    WHEN exists(r.id) THEN r.id
-                    ELSE id(r)
-                END
-                )              AS relID,
+                toString(CASE WHEN exists(r.id) THEN r.id ELSE id(r) END) AS relID,
                 toString(a.id) AS srcID,
                 toString(b.id) AS dstID,
                 type(r)        AS typ,
@@ -126,25 +104,21 @@ object CsvExporter {
                 val typ = rec.get("typ").asString()
 
                 val propsMap = rec.get("props").asMap().asScala
+                val filteredProps = propsMap.filter { case (k, _) => !k.startsWith("g_") && !k.startsWith("GGD_")}
 
-                val filteredProps = propsMap.filter { case (k, _) =>
-                    !k.startsWith("g_") && !k.startsWith("GGD_")}
-
-                val propsJson =
-                    filteredProps
+                val propsJson = filteredProps
                     .map { case (k, v) =>
                         val escaped = v.toString.replace("\"", "\\\"")
                         "\"" + k + "\":\"" + escaped + "\""
-                    }
-                    .mkString("{", ",", "}")
+                    }.mkString("{", ",", "}")
 
-                writer.write(s"$rid,$src,$dst,$typ,$propsJson\n")
+                // FIX: Wrap propsJson in csvQuote
+                writer.write(s"$rid,$src,$dst,$typ,${csvQuote(propsJson)}\n")
             }
 
         } finally {
             writer.close()
         }
-
         println("[EXPORT] Relationships CSV finished.")
     }
 }

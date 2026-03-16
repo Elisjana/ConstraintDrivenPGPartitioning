@@ -10,26 +10,6 @@ object MainExport {
 
     def main(args: Array[String]): Unit = {
 
-        // 1. Robust Config Loading
-        /*val conf: Config = {
-            val userDir = System.getProperty("user.dir")
-            
-            // Try common locations: root/conf or root/exportModule/conf
-            val locations = Seq(
-                s"$userDir/conf/application.conf",
-                s"$userDir/exportModule/conf/application.conf"
-            )
-
-            val configFile = locations.map(new File(_)).find(_.exists()) match {
-                case Some(f) => f
-                case None => 
-                    throw new RuntimeException(s"FATAL: application.conf not found. Checked: ${locations.mkString(", ")}")
-            }
-
-            println(s"[INFO] Loading config from: ${configFile.getAbsolutePath}")
-            ConfigFactory.parseFile(configFile).resolve()
-        }*/
-
         val conf: Config = {
             val baseDir = System.getProperty("user.dir")
             val file    = new File(baseDir + "/conf/application.conf")

@@ -6,13 +6,12 @@ import org.apache.spark.sql.types._
 import org.apache.hadoop.fs.{FileSystem, Path => HadoopPath}
 import java.nio.charset.StandardCharsets
 import java.io.{File, BufferedWriter, OutputStreamWriter, PrintWriter}
-import java.nio.file.{Files, Paths}
 
 object ShinerRunner {
 
   final case class Config(
-      mode: String = "per_partition",
-      partition: Int = 0,
+      mode: String = "", 
+      partition: Int = -1,
       nodesFinalParquet: String,
       relsFinalParquet: String,
       outDir: String,
@@ -29,6 +28,7 @@ object ShinerRunner {
       relPropsCol: Option[String] = Some("properties")
   )
 
+ 
   def writeLocalFile(path: String, content: String): Unit = {
     val writer = new PrintWriter(new File(path))
     try { writer.write(content) } finally { writer.close() }
@@ -52,39 +52,19 @@ object ShinerRunner {
     } finally { os.close() }
   }
 
-  def writePartFilesAsJsonArray(fs: FileSystem, inDir: HadoopPath, outFile: HadoopPath): Unit = {
-    if (!fs.exists(inDir)) {
-      val out = fs.create(outFile, true); out.write("[]\n".getBytes(StandardCharsets.UTF_8)); out.close()
-      return
-    }
-    val partFiles = fs.listStatus(inDir).filter(st => st.isFile && st.getPath.getName.startsWith("part-")).map(_.getPath).sortBy(_.getName)
-    val out = new BufferedWriter(new OutputStreamWriter(fs.create(outFile, true), StandardCharsets.UTF_8))
-    out.write("[\n")
-    var first = true
-    partFiles.foreach { p =>
-      val in = new java.io.BufferedReader(new java.io.InputStreamReader(fs.open(p), StandardCharsets.UTF_8))
-      try {
-        var line = in.readLine()
-        while (line != null) {
-          if (line.trim.nonEmpty) {
-            if (!first) out.write(",\n")
-            out.write(line.trim); first = false
-          }
-          line = in.readLine()
-        }
-      } finally in.close()
-    }
-    out.write("\n]\n"); out.close()
-  }
-
   def run(spark: SparkSession, cfg: Config): Unit = {
     implicit val s: SparkSession = spark
     import spark.implicits._
     val fs = FileSystem.get(spark.sparkContext.hadoopConfiguration)
-    val partId = cfg.partition
 
-    val baseDir = s"${cfg.outDir}/part=$partId"
-    val graphName = s"graph_part_$partId"
+
+    // 1. Determine execution context based on Mode
+    val isWholeDataset = cfg.mode.toLowerCase == "whole_dataset"
+    val subDirName = if (isWholeDataset) "whole_graph" else s"part=${cfg.partition}"
+    
+    val baseDir = s"${cfg.outDir}/$subDirName"
+    val graphName = if (isWholeDataset) "full_graph" else s"graph_part_${cfg.partition}"
+    
     val gPath = s"$baseDir/$graphName" 
     val ggdFolder = s"$baseDir/ggds"
     val finalOutputPath = s"$baseDir/shiner_output"
@@ -92,110 +72,73 @@ object ShinerRunner {
 
     Seq(gPath, ggdFolder, finalOutputPath).foreach(p => fs.mkdirs(new HadoopPath(p)))
 
-
-    // 1. GLOBAL Label Extraction (Crucial for sHINER Schema)
+    // 2. Load Data
     val nodesFull = spark.read.parquet(cfg.nodesFinalParquet)
     val relsFull = spark.read.parquet(cfg.relsFinalParquet)
 
-
-    // === ADD THIS DATA VOLUME CHECK HERE ===
-    val nodesCount = nodesFull.count()
-    val relsCount = relsFull.count()
-    
-    println(s"--- DATA VOLUME CHECK for Partition $partId ---")
-    println(s"Reading Nodes from: ${cfg.nodesFinalParquet}")
-    println(s"Total Nodes Loaded: $nodesCount")
-    println(s"Total Edges Loaded: $relsCount")
-    
-    // Safety check: If the count is the same across all partitions, you are loading the FULL graph.
-    if (nodesCount > 1000000) { // Adjust this threshold based on your total dataset size
-        println("WARNING: You are likely loading the FULL graph, not just one partition!")
+    // 3. Filter Strategy
+    val (nodesFiltered, relsFiltered) = if (isWholeDataset) {
+      println(s"--- MODE: WHOLE DATASET ---")
+      (nodesFull, relsFull)
+    } else {
+      println(s"--- MODE: PER PARTITION (${cfg.partition}) ---")
+      (
+        nodesFull.filter(col(cfg.nodePartCol) === lit(cfg.partition)),
+        relsFull.filter(col(cfg.nodePartCol) === lit(cfg.partition))
+      )
     }
-    // ========================================
 
+    val nodesCount = nodesFiltered.count()
+    val relsCount = relsFiltered.count()
+    println(s"Nodes to process: $nodesCount")
+    println(s"Edges to process: $relsCount")
 
-    
-    // Get ALL possible labels across the whole dataset
+    // Get ALL possible labels (Schema needs to be consistent even if data is filtered)
     val allNodeLabels = nodesFull.select(col("label")).distinct().as[String].collect().toList
     val allEdgeLabels = relsFull.select(col("label")).distinct().as[String].collect().toList
 
-    // Filter data for this specific partition
-    //val nodesFiltered = nodesFull.filter(col(cfg.nodePartCol) === lit(partId))
-    //val relsFiltered = relsFull.filter(col(cfg.nodePartCol) === lit(partId))
-
-    val nodesFiltered = nodesFull // This is already part-specific data
-    val relsFiltered = relsFull   // This is already part-specific data
-
     val propSchema = MapType(StringType, StringType)
     
-    // Vertex schema: 3 columns (Fixes the "Wrong Entity Type" error)
     val nShiner = nodesFiltered.select(
         col("id"),
         col("label"),
         from_json(col("properties"), propSchema).as("properties")
       )
 
-    // Edge schema: 5 columns
     val eShiner = relsFiltered.select(
         col("id"),
         col("fromId"),
         col("toId"),
         col("label"),
-        // If properties is already a string in your Parquet, just select it.
-        // If it needs to be parsed into a Map for sHINER's internal logic:
         from_json(col("properties"), propSchema).as("properties")
       )
 
-
-    // === ADD THE DIAGNOSTIC BLOCK HERE (START) ===
-    println(s"--- Diagnostic for Partition $partId ---")
-    val partitionNodes = nodesFiltered.groupBy("label").count()
-    val partitionEdges = relsFiltered.groupBy("label").count()
-
-    /*println("Nodes in this partition:")
-    partitionNodes.show()
-
-    println("Edges in this partition:")
-    partitionEdges.show()*/
-
-    val currentLabels = nodesFiltered.select("label").distinct().as[String].collect().toSet
-    if (!currentLabels.contains("Post")) {
-      println(s"WARNING: Label 'Post' is MISSING from partition $partId data.")
-    }
-    // === ADD THE DIAGNOSTIC BLOCK HERE (END) ===
-
-
-
-
-    // FORCE creation of all Vertex folders, even if empty (Fixes "Forum" missing error)
+    // 4. Graph Construction (Folders & Data)
     allNodeLabels.foreach { l => 
       val labelPath = s"$gPath/$l"
       fs.mkdirs(new HadoopPath(labelPath))
       writeJsonArrayStreaming(nShiner.filter(col("label") === lit(l)), s"$labelPath/data.json", fs) 
     }
 
-    // FORCE creation of all Edge folders
     allEdgeLabels.foreach { l => 
       val labelPath = s"$gPath/$l"
       fs.mkdirs(new HadoopPath(labelPath))
       writeJsonArrayStreaming(eShiner.filter(col("label") === lit(l)), s"$labelPath/data.json", fs) 
     }
 
-    // 2. Extract Edge Restrictions
+    // 5. Extract Edge Restrictions (Always global for schema validity)
     import scala.collection.JavaConverters._
     val edgeRestrosList = relsFull.as("r")
       .join(nodesFull.as("s"), col("r.fromId") === col("s.id"))
       .join(nodesFull.as("d"), col("r.toId") === col("d.id"))
       .select(col("r.label"), col("s.label"), col("d.label"))
       .distinct()
-      .toLocalIterator() // Returns a Java Iterator
-      .asScala           // Requires JavaConverters import to work
+      .toLocalIterator().asScala
       .map { row =>
         s"""{"connLabel": "${row.getString(0)}", "sourceLabel": "${row.getString(1)}", "destinationLabel": "${row.getString(2)}"}"""
       }.mkString(", ")
 
-
-    // 3. GGD Transformation (Fixed Braces)
+    // 6. GGD Transformation
     val rules = scala.io.Source.fromFile(cfg.constraintsJsonl).getLines().filter(_.trim.nonEmpty).toList
     val (transformedLines, ruleNames) = rules.zipWithIndex.map { case (line, i) =>
       val name = s"ggd${i + 1}"
@@ -210,7 +153,7 @@ object ShinerRunner {
       (transformed, s""""$name"""")
     }.unzip
 
-    // 4. Config Generation
+    // 7. Config Generation
     val vLabelsJson = allNodeLabels.map(l => s""""$l"""").mkString(", ")
     val eLabelsJson = allEdgeLabels.map(l => s""""$l"""").mkString(", ")
     val absGPath = new File(gPath).getAbsolutePath
@@ -220,14 +163,13 @@ object ShinerRunner {
     writeLocalFile(s"$ggdFolder/config.json", s"""{"path":"$ggdFolder/", "names":[${ruleNames.mkString(", ")}]}""")
     writeLocalFile(s"$baseDir/runconfig.json", s"""{ "query": "spark", "database": "$absBaseDir/", "ggds": "$ggdFolder/config.json", "rawoath": "none", "rawurl": "none", "rawsave": "none", "rawpath": "none", "jdbcurl": "none", "username": "none", "pwd": "none" }""")
 
-    // 5. Launch
+    // 8. Launch sHINER
     val script = s"\\j $gPath\n\\g $ggdFolder/config.json\n\\e\n\\v\n\\c $graphName,$finalOutputPath\n\\q\n"
     runJarWithScriptCapture(cfg.shinerHome, cfg.shinerJarName, baseDir, "runconfig.json", script, logFile)
 
 
-
-  // 6. Output Consolidation & Deduplication
-    println("--- Starting Output Consolidation & Deduplication ---")
+    // 9. Output Consolidation & Deduplication (SAFE VERSION)
+    /*println("--- Starting Output Consolidation & Deduplication ---")
     (allNodeLabels ++ allEdgeLabels).distinct.foreach { l =>
       val labelDir = s"$finalOutputPath/$l"
       val tempInferredPath = new HadoopPath(s"$finalOutputPath/$graphName/$l")
@@ -236,56 +178,176 @@ object ShinerRunner {
       fs.mkdirs(new HadoopPath(labelDir))
 
       if (fs.exists(tempInferredPath)) {
-        // A. Load new data from sHINER
-        var inferredDF = spark.read.json(tempInferredPath.toString)
+        // Try to read the inferred data
+        val rawInferred = spark.read.json(tempInferredPath.toString)
         
-        // B. FIX: Force the label column (Since sHINER folder name is the label)
-        inferredDF = inferredDF.withColumn("label", lit(l))
+        // CHECK: If the dataframe is empty or missing 'id', skip deduplication and use original
+        if (rawInferred.columns.contains("id")) {
+           var inferredDF = rawInferred.withColumn("label", lit(l))
 
-        if (allEdgeLabels.contains(l)) {
-          // --- EDGE PROCESSING ---
-          val originalDF = eShiner.filter(col("label") === lit(l))
-            .select("fromId", "id", "label", "toId")
+           if (allEdgeLabels.contains(l)) {
+             // --- EDGE PROCESSING ---
+             val originalDF = eShiner.filter(col("label") === lit(l)).select("fromId", "id", "label", "toId")
+             // Only select if columns exist in inferred data
+             val colsToSelect = Seq("fromId", "id", "label", "toId").filter(inferredDF.columns.contains)
+             val inferredEdgeFixed = inferredDF.select(colsToSelect.map(col): _*)
 
-          // Standardize inferred schema for union
-          val inferredEdgeFixed = inferredDF.select("fromId", "id", "label", "toId")
+             val deduplicatedDF = inferredEdgeFixed.union(originalDF).dropDuplicates("fromId", "toId", "label")
+             writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+           } else {
+             // --- NODE PROCESSING ---
+             val originalDF = nShiner.filter(col("label") === lit(l)).select("id", "label")
+             val inferredNodeFixed = inferredDF.select("id", "label")
 
-          val deduplicatedDF = inferredEdgeFixed.union(originalDF)
-            .dropDuplicates("fromId", "toId", "label")
-
-          writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
-          println(s"Consolidated and deduplicated EDGE label: $l")
-
+             val deduplicatedDF = inferredNodeFixed.union(originalDF).dropDuplicates("id")
+             writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+           }
         } else {
-          // --- NODE PROCESSING ---
-          val originalDF = nShiner.filter(col("label") === lit(l))
-            .select("id", "label")
-
-          // Standardize inferred schema for union
-          val inferredNodeFixed = inferredDF.select("id", "label")
-
-          val deduplicatedDF = inferredNodeFixed.union(originalDF)
-            .dropDuplicates("id")
-
-          writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
-          println(s"Consolidated and deduplicated NODE label: $l")
+           // If sHINER output is empty/invalid, just use the original data
+           println(s"Note: No new inferences for label $l, using original data.")
+           writeOriginalOnly(l, finalDataPath.toString)
         }
       } else {
-        // No new inferences, just copy the original filtered data
-        val originalOnly = if (allEdgeLabels.contains(l)) {
-          eShiner.filter(col("label") === lit(l)).select("fromId", "id", "label", "toId")
-        } else {
-          nShiner.filter(col("label") === lit(l)).select("id", "label")
-        }
-        writeJsonArrayStreaming(originalOnly, finalDataPath.toString, fs)
+        writeOriginalOnly(l, finalDataPath.toString)
       }
     }
-  
+
+    // Helper function to keep the loop clean
+    def writeOriginalOnly(label: String, path: String): Unit = {
+      val originalOnly = if (allEdgeLabels.contains(label)) {
+        eShiner.filter(col("label") === lit(label)).select("fromId", "id", "label", "toId")
+      } else {
+        nShiner.filter(col("label") === lit(label)).select("id", "label")
+      }
+      writeJsonArrayStreaming(originalOnly, path, fs)
+    }
+
+    try { fs.delete(new HadoopPath(s"$finalOutputPath/$graphName"), true) } catch { case _: Exception => }
+    println(s"Finished processing for $subDirName")
+  }*/
+
+  // 9. Output Consolidation & Deduplication (FIXED FOR INFERRED EDGES)
+    println("--- Starting Output Consolidation & Deduplication ---")
+    val emptyMap = typedLit(Map.empty[String, String])
+
+    (allNodeLabels ++ allEdgeLabels).distinct.foreach { l =>
+      val labelDir = s"$finalOutputPath/$l"
+      val tempInferredPath = new HadoopPath(s"$finalOutputPath/$graphName/$l")
+      val finalDataPath = new HadoopPath(s"$labelDir/data.json")
       
-      // Optional: Clean up the messy internal shiner directory
-      try {
-        fs.delete(new HadoopPath(s"$finalOutputPath/$graphName"), true)
-      } catch { case _: Exception => }
+      fs.mkdirs(new HadoopPath(labelDir))
+
+      if (fs.exists(tempInferredPath)) {
+        val rawInferred = spark.read.json(tempInferredPath.toString)
+        
+        // Check if there is actually data (not just [])
+        if (!rawInferred.isEmpty) {
+           val inferredDF = rawInferred.withColumn("label", lit(l))
+
+           if (allEdgeLabels.contains(l)) {
+
+
+             // --- EDGE PROCESSING ---
+                val originalDF = eShiner.filter(col("label") === lit(l))
+
+                // 1. Prepare Inferred Data (Safe from recursion error)
+                val inferredBase = inferredDF.withColumn("label", lit(l))
+
+                val inferredWithId = if (inferredBase.columns.contains("id")) {
+                  inferredBase.withColumn("id", col("id").cast("string")) 
+                } else {
+                  // Add a null string ID column if sHINER didn't provide one
+                  inferredBase.withColumn("id", lit(null).cast("string"))
+                }
+
+                val inferredEdgeFixed = inferredWithId.select(
+                  col("fromId").cast("long"),
+                  col("id"), // Keep as string to support sHINER string IDs
+                  col("label"),
+                  col("toId").cast("long")
+                )
+
+                // 2. Prepare Original Data (Cast ID to String to match sHINER for union and join)
+                val originalEdgeFixed = originalDF.select(
+                  col("fromId").cast("long"),
+                  col("id").cast("string").as("id"),
+                  col("label"),
+                  col("toId").cast("long")
+                )
+
+                val deduplicatedDF = inferredEdgeFixed
+                  .union(originalEdgeFixed)
+                  .dropDuplicates("fromId", "toId", "label")
+                  // 3. JOIN to fetch properties for original data using String-to-String matching
+                  .join(
+                    originalDF.select(col("id").cast("string").as("id"), col("properties")),
+                    Seq("id"),
+                    "left"
+                  )
+                  .withColumn("properties", coalesce(col("properties"), emptyMap))
+
+                writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+
+           } else {
+             // --- NODE PROCESSING ---
+              val originalDF = nShiner.filter(col("label") === lit(l))
+
+              // 1. Prepare Inferred Data (Safe from Long-cast deletion)
+              val inferredNodeBase = inferredDF.withColumn("label", lit(l))
+              val inferredNodeWithId = if (inferredNodeBase.columns.contains("id")) {
+                // Keep as string to support sHINER string IDs
+                inferredNodeBase.withColumn("id", col("id").cast("string"))
+              } else {
+                inferredNodeBase.withColumn("id", lit(null).cast("string"))
+              }
+
+              val inferredNodeFixed = inferredNodeWithId.select(
+                col("id"), 
+                col("label")
+              )
+
+              // 2. Prepare Original Data (Force String for the Union and Join)
+              val originalNodeFixed = originalDF.select(
+                col("id").cast("string").as("id"),
+                col("label")
+              )
+
+              // 3. Deduplicate and Recover Properties
+              val deduplicatedDF = inferredNodeFixed
+                .union(originalNodeFixed)
+                .dropDuplicates("id")
+                .join(
+                  originalDF.select(col("id").cast("string").as("id"), col("properties")),
+                  Seq("id"),
+                  "left"
+                )
+                .withColumn("properties", coalesce(col("properties"), emptyMap))
+
+              writeJsonArrayStreaming(deduplicatedDF, finalDataPath.toString, fs)
+
+
+              
+           }
+        } else {
+           writeOriginalOnly(l, finalDataPath.toString)
+        }
+      } else {
+        writeOriginalOnly(l, finalDataPath.toString)
+      }
+    }
+
+    // Helper function updated to include properties
+    def writeOriginalOnly(label: String, path: String): Unit = {
+      val originalOnly = if (allEdgeLabels.contains(label)) {
+        eShiner.filter(col("label") === lit(label)).select("fromId", "id", "label", "toId", "properties")
+      } else {
+        nShiner.filter(col("label") === lit(label)).select("id", "label", "properties")
+      }
+      writeJsonArrayStreaming(originalOnly, path, fs)
+    }
+
+    try { fs.delete(new HadoopPath(s"$finalOutputPath/$graphName"), true) } catch { case _: Exception => }
+    println(s"Finished processing for $subDirName")
 
   }
 
@@ -299,48 +361,34 @@ object ShinerRunner {
       val process = pb.start()
       val logWriter = new PrintWriter(new File(logPath))
 
-      // 1. Create a background thread to read logs in real-time
       val logThread = new Thread(new Runnable {
         def run(): Unit = {
           val reader = new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream))
           var line: String = null
           while ({ line = reader.readLine(); line != null }) {
-            println(s"[sHINER] $line") // See it in your console
-            logWriter.println(line)     // Save to file
+            println(s"[sHINER] $line")
+            logWriter.println(line)
             logWriter.flush()
           }
         }
       })
       logThread.start()
 
-      // 2. Send the script commands
       val out = new BufferedWriter(new OutputStreamWriter(process.getOutputStream))
       try {
         script.split("\n").foreach { line =>
           if (process.isAlive) {
-            println(s"Sending command: $line")
             out.write(line)
             out.newLine()
             out.flush()
-            // Reduced sleep because we are now reading logs asynchronously
             Thread.sleep(500) 
           }
         }
-      } catch { 
-        case e: Exception => println(s"Command Error: ${e.getMessage}")
-      } finally { 
-        out.close() 
-      }
+      } catch { case e: Exception => println(s"Command Error: ${e.getMessage}") } finally { out.close() }
 
-      // 3. Wait for the process to actually finish
       val exitCode = process.waitFor()
-      logThread.join() // Ensure all logs are written
+      logThread.join()
       logWriter.close()
-      
-      println(s"sHINER process exited with code: $exitCode")
       exitCode
     }
-
-
-
 }

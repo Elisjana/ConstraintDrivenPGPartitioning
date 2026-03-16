@@ -316,12 +316,12 @@ object MainPartitioner {
     // BUILD sHINER INPUT FROM ORIGINAL DATA (FINAL VERSION)
     // -----------------------------------------------------------
 
-    val nodesOutPath    = s"$baseDir/nodes_final.parquet"
-    val relsOutPath     = s"$baseDir/relations_final.parquet"
-    val nodesOutPathCSV = s"$baseDir/nodes_final.csv"
-    val relsOutPathCSV  = s"$baseDir/relations_final.csv"
+    val nodesOutPath     = s"$baseDir/nodes_final.parquet"
+    val relsOutPath      = s"$baseDir/relations_final.parquet"
+    val nodesOutPathCSV  = s"$baseDir/nodes_final.csv"
+    val relsOutPathCSV   = s"$baseDir/relations_final.csv"
 
-    val intraOnly       = true
+    val intraOnly        = true
 
     // 1. DEFINE nodesOrigDF and relsOrigDF
     val nodesOrigDF = spark.read.parquet(nodesParquetPath)
@@ -336,9 +336,7 @@ object MainPartitioner {
     val nodesFinalDF = buildSHINERinput.buildNodesFinal(nodesOrigDF, refinedNodesDF)
     val relsFinalDF  = buildSHINERinput.buildRelsFinal(relsOrigDF, nodesFinalDF, cfgSHINER)
 
-
-
-    // 4. IMPROVED NODE MAPPING: Fixes JSON and removes partition column 
+    // 4. IMPROVED NODE MAPPING: KEEP partition column for Spark folder structure
     val nodesForShiner = nodesFinalDF.select(
         col("node_ID").as("id"),
         // Label logic
@@ -347,8 +345,7 @@ object MainPartitioner {
           if (nodesFinalDF.columns.contains("label")) col("label") else lit(null),
           lit("Unknown") 
         ).as("label"),
-        // Property logic: Cast to string and force closing brace if missing
-        // This regex checks if it ends with } and adds it if not.
+        // Property logic
         when(
           coalesce(
             if (nodesFinalDF.columns.contains("properties_json")) col("properties_json") else lit(null),
@@ -369,12 +366,14 @@ object MainPartitioner {
             ), 
             lit("}")
           )
-        ).as("properties")
+        ).as("properties"),
+        // KEEP THIS: Required for the partitionBy logic
+        col("partition")
     )
 
-    // 5. IMPROVED EDGE MAPPING: Maps to sHINER's 5-column requirement
+    // 5. IMPROVED EDGE MAPPING: Include partition column
     val relsForShiner = relsFinalDF.select(
-        monotonically_increasing_id().as("id"), // sHINER edges need an ID
+        monotonically_increasing_id().as("id"), 
         col("src").as("fromId"),
         col("dst").as("toId"),
         coalesce(
@@ -382,37 +381,47 @@ object MainPartitioner {
           if (relsFinalDF.columns.contains("rel_Type")) col("rel_Type") else lit(null),
           lit("UNDEFINED")
         ).as("label"),
-        lit("{}").as("properties")
+        lit("{}").as("properties"),
+        // KEEP THIS: Required for the partitionBy logic
+        col("partition")
     )
 
+    // 6. WRITE OUTPUTS: Use partitionBy("partition")
+    // This removes the column from the data but creates folders like partition=0/
+    nodesForShiner.write
+      .mode("overwrite")
+      .partitionBy("partition")
+      .parquet(nodesOutPath)
 
-    // 6. WRITE OUTPUTS (Removing Partition column from final files)
-    nodesForShiner.write.mode("overwrite").parquet(nodesOutPath)
-    relsForShiner.write.mode("overwrite").parquet(relsOutPath)
+    relsForShiner.write
+      .mode("overwrite")
+      .partitionBy("partition")
+      .parquet(relsOutPath)
 
-    // CSV Paths and Export
-    nodesForShiner.coalesce(1)
-      .write.mode("overwrite")
+    // 7. CSV Exports (Also partitioned for easy debugging)
+    nodesForShiner.write
+      .mode("overwrite")
+      .partitionBy("partition")
       .option("header", "true")
       .option("quote", "\"")
       .option("escape", "\"")
       .csv(nodesOutPathCSV)
 
-    relsForShiner.coalesce(1)
-      .write.mode("overwrite")
+    relsForShiner.write
+      .mode("overwrite")
+      .partitionBy("partition")
       .option("header", "true")
       .option("quote", "\"")
       .option("escape", "\"")
       .csv(relsOutPathCSV)
 
-    println(s"[OK] SUCCESS: Cleaned sHINER files (No partition col, Fixed JSON) written to $baseDir")
+    println(s"[OK] SUCCESS: Partitioned sHINER input written to $baseDir")
 
     // Cleanup
     idMapCleanDF.unpersist()
     nodePartOutDF.unpersist()
     nodesWithPart.unpersist()
     refinedNodesDF.unpersist()
-
     spark.stop()
   }
 }

@@ -17,9 +17,51 @@ val neo4jDriverV = "4.4.14"
 ThisBuild / organization := "pgpartitioner"
 ThisBuild / version      := "0.1.0-SNAPSHOT"
 
-// Standard settings for modern 2.12 modules
+
+// --------------------------------------------------
+// 1. JAVA 11 SETTINGS (For modern modules)
+// --------------------------------------------------
+lazy val java11Settings = Seq(
+  scalaVersion := scala212,
+  javacOptions ++= Seq("-source", "11", "-target", "11"),
+  scalacOptions += "-target:jvm-11"
+)
+
+// --------------------------------------------------
+// 2. JAVA 8 SETTINGS (Specifically for shinerModule)
+// --------------------------------------------------
+lazy val java8Settings = Seq(
+    scalaVersion := scala211,
+    javacOptions ++= Seq("-source", "1.8", "-target", "1.8"),
+    scalacOptions += "-target:jvm-1.8",
+    
+    fork := true,
+    javaHome := Some(file("/usr/lib/jvm/java-8-openjdk-amd64")),
+
+    // --- THE DEFINITIVE FIX FOR @.tmp ---
+    // This tells sbt: "Don't use @ files. Use a temporary JAR for the classpath instead."
+    shadingStrategy := ShadingStrategy.Flat, 
+    Compile / run / forkOptions := {
+      (Compile / run / forkOptions).value
+        .withJavaHome(javaHome.value)
+        .withRunJVMOptions(Vector("-Dsbt.launcher.arguments.file=false"))
+    },
+    // This is the specific key that kills the @.tmp behavior
+    classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Flat,
+    // -------------------------------------
+
+    javaOptions ++= Seq(
+      "-Xms2G",
+      "-Xmx8G",
+      "-Dspark.master=local[*]",
+      "-Dsbt.launcher.arguments.file=false"
+    )
+)
+
+// --------------------------------------------------
+// 3. COMMON SETTINGS (General things for everyone)
+// --------------------------------------------------
 lazy val commonSettings = Seq(
-  scalaVersion := "2.12.18",
   scalacOptions ++= Seq(
     "-deprecation",
     "-feature",
@@ -34,7 +76,6 @@ lazy val commonSettings = Seq(
   Test / parallelExecution := false
 )
 
-
 ThisBuild / resolvers ++= Seq(
   Resolver.mavenCentral
 )
@@ -44,6 +85,7 @@ ThisBuild / resolvers ++= Seq(
 // ==================================================
 lazy val utils = (project in file("utils"))
   .settings(commonSettings)
+  .settings(java11Settings) // Apply Java 11
   .settings(
     name := "utils",
     libraryDependencies ++= Seq(
@@ -60,6 +102,7 @@ lazy val utils = (project in file("utils"))
 // ==================================================
 lazy val dataparserModule = (project in file("dataparserModule"))
   .settings(commonSettings)
+  .settings(java11Settings) // Apply Java 11
   .settings(name := "dataparserModule")
   .dependsOn(utils)
 
@@ -68,6 +111,7 @@ lazy val dataparserModule = (project in file("dataparserModule"))
 // ==================================================
 lazy val annotationModule = (project in file("annotationModule"))
   .settings(commonSettings)
+  .settings(java11Settings) // Apply Java 11
   .settings(name := "annotationModule")
   .dependsOn(utils)
 
@@ -76,6 +120,7 @@ lazy val annotationModule = (project in file("annotationModule"))
 // ==================================================
 lazy val exportModule = (project in file("exportModule"))
   .settings(commonSettings)
+  .settings(java11Settings) // Apply Java 11
   .settings(
     name := "exportModule",
     libraryDependencies ++= Seq(
@@ -89,10 +134,10 @@ lazy val exportModule = (project in file("exportModule"))
 // MODULE: shinerModule (LEGACY WORLD - 2.11)
 // ==================================================
 lazy val shinerModule = (project in file("shinerModule"))
+  .settings(commonSettings)
+  .settings(java8Settings) // Apply Java 8 - NO JAVA 11 SETTINGS HERE
   .settings(
     name := "shinerModule",
-    scalaVersion := scala211,
-    
     libraryDependencies ++= Seq(
       "org.apache.spark" %% "spark-core" % sparkV2,
       "org.apache.spark" %% "spark-sql"  % sparkV2,
@@ -101,39 +146,21 @@ lazy val shinerModule = (project in file("shinerModule"))
       "com.google.inject" % "guice"      % "4.0"
     ),
 
-    // Link the external JAR
     Compile / unmanagedJars += {
       val base = (ThisBuild / baseDirectory).value
       val jarFile = base / "external-jars" / "gcore-interpreter-ggd-1.0-SNAPSHOT-jar-with-dependencies.jar"
       Attributed.blank(jarFile)
     },
 
-    Compile / run / fork := true,
-
-    // ADD THIS LINE TO FIX THE @.tmp ERROR:
-    fork / javaOptions ++= Seq("-Dsbt.launcher.arguments.file=false"),
-    
-    javaHome := Some(file("/usr/lib/jvm/java-1.8.0-openjdk-amd64")),
-
-    javaOptions += "-Dsbt.jdk.home=" + "/usr/lib/jvm/java-1.8.0-openjdk-amd64",
-    javaOptions += "-Dsbt.launcher.arguments.file=false",
-
-    // COMBINE ALL OPTIONS HERE
-    javaOptions ++= Seq(
-      "-Xms1G", 
-      "-Xmx4G",
-      "-Dspark.master=local[*]"
-    )
+    connectInput := true
   )
-
-  // Note: No dependsOn(utils) here because utils is 2.12. 
-  // shinerModule must be self-contained or use its own internal utils.
 
 // ==================================================
 // MODULE: pgpartitioner (PIPELINE WORLD - 2.12)
 // ==================================================
 lazy val pgpartitioner = (project in file("pgpartitioner"))
   .settings(commonSettings)
+  .settings(java11Settings) // Apply Java 11
   .settings(
     name := "pgpartitioner",
     libraryDependencies ++= Seq(
@@ -142,16 +169,15 @@ lazy val pgpartitioner = (project in file("pgpartitioner"))
     ),
     Compile / run / fork := true
   )
-  // DECOUPLED: dependsOn only the 2.12 modules.
   .dependsOn(dataparserModule, annotationModule, exportModule, utils)
 
 // ==================================================
 // ROOT aggregator
 // ==================================================
 lazy val root = (project in file("."))
+  .settings(java11Settings)
   .settings(
     name := "ConstraintDrivenPGPartitioning",
-    scalaVersion := scala212,
     Compile / unmanagedResourceDirectories += baseDirectory.value / "conf"
   )
   .aggregate(utils, dataparserModule, annotationModule, exportModule, shinerModule, pgpartitioner)
