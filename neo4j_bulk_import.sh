@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 set -x
-
+ 
 NEO4J_HOME="$HOME/neo4j-community-4.4.12"
-DATASET="/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED"
+DATASET="$HOME/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED"
 
 NEO4J_PORT=7687
 NEO4J_DB="neo4j"

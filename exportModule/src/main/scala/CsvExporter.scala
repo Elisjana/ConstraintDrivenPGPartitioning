@@ -6,11 +6,10 @@ import org.neo4j.driver.Session
 
 object CsvExporter {
 
-    // Helper to escape quotes and wrap strings in quotes for CSV safety
     private def csvQuote(value: String): String = {
         if (value == null) "" 
         else {
-            val escaped = value.replace("\"", "\"\"") // Escape quotes for CSV (double-quote style)
+            val escaped = value.replace("\"", "\"\"") 
             s""""$escaped"""" 
         }
     }
@@ -65,7 +64,6 @@ object CsvExporter {
                         "\"" + k + "\":\"" + escaped + "\""
                     }.mkString("{", ",", "}")
 
-                // FIX: Wrap mergedKey and propsJson in csvQuote to prevent comma-splitting
                 writer.write(s"$nodeID,$labs,$rawG,$mergedG,${csvQuote(mergedKey)},${csvQuote(propsJson)}\n")
             }
 
@@ -112,7 +110,6 @@ object CsvExporter {
                         "\"" + k + "\":\"" + escaped + "\""
                     }.mkString("{", ",", "}")
 
-                // FIX: Wrap propsJson in csvQuote
                 writer.write(s"$rid,$src,$dst,$typ,${csvQuote(propsJson)}\n")
             }
 

@@ -53,7 +53,16 @@ neo4j-*/
 *.zip   
 
 # Ignore everything inside output/neo4jExport
+data/**
 output/neo4jExport/**
-output/neo4jExport/*.csv
-shinerModule/lib/*.jar
-*.jar
+external-jars/**
+
+# BUT keep the folder itself
+!data/
+!data/.gitkeep
+
+!output/neo4jExport/
+!output/neo4jExport/.gitkeep
+
+!external-jars/
+!external-jars/.gitkeep

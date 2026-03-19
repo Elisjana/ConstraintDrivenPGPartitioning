@@ -1,46 +1,42 @@
 package exportModule
 
 import org.apache.spark.sql.{SparkSession, DataFrame}
+import org.apache.spark.sql.expressions.UserDefinedFunction
 import org.apache.spark.sql.functions._
 import com.typesafe.config.Config
-import java.nio.file.Paths
 
 class ConvertCsvToParquet(spark: SparkSession, conf: Config) {
 
   def run(): Unit = {
-    val rootDir         = conf.getString("paths.rootDir")
-    val outputDir       = s"$rootDir/output/neo4jExport"
-    val nodesCsvPath     = s"$outputDir/nodes_annotated.csv"
-    val relsCsvPath      = s"$outputDir/relations_annotated.csv"
-    val nodesParquetPath = s"$outputDir/nodes_annotated.parquet"
-    val relsParquetPath  = s"$outputDir/relations_annotated.parquet"
+    val nodesCsvPath     = conf.getString("paths.nodesCsvPath")
+    val relsCsvPath      = conf.getString("paths.relsCsvPath")
+    val nodesParquetPath = conf.getString("paths.nodesParquetPath")
+    val relsParquetPath  = conf.getString("paths.relsParquetPath")
 
-    // Normalization logic
-    val labelAliases = Map("STUDIES_AT" -> "STUDY_AT", "WORKS_AT" -> "WORK_AT")
-    val normLabel = udf { s: String =>
-      if (s == null) null
-      else {
-        val t = s.trim.toUpperCase.replaceAll("\\s+", "_")
-        labelAliases.getOrElse(t, t)
-      }
-    }
+    println(s"[INFO] Starting CSV to Parquet conversion...")
 
-    // Process Nodes
+    // 1. Process Nodes
     val nodesDf = readCsv(nodesCsvPath)
-    val nodesDfNorm = if (nodesDf.columns.contains("label")) nodesDf.withColumn("label", normLabel(col("label"))) else nodesDf
+    val nodesDfNorm = if (nodesDf.columns.contains("label")) {
+      // Use the UDF from the companion object below
+      nodesDf.withColumn("label", ConvertCsvToParquet.normLabel(col("label"))) 
+    } else nodesDf
+    
     nodesDfNorm.write.mode("overwrite").parquet(nodesParquetPath)
-    println(s"[PARQUET] Nodes written: $nodesParquetPath (Count: ${nodesDfNorm.count()})")
+    println(s"[OK] Nodes written to: $nodesParquetPath (Count: ${nodesDfNorm.count()})")
 
-    // Process Relationships
+    // 2. Process Relationships
     val relsDf = readCsv(relsCsvPath)
-    val relsDfNorm = if (relsDf.columns.contains("label")) {
-      relsDf.withColumn("label", normLabel(col("label")))
-    } else if (relsDf.columns.contains("rel_Type")) {
-      relsDf.withColumn("rel_Type", normLabel(col("rel_Type")))
+    val relLabelCol = if (relsDf.columns.contains("label")) "label" 
+                      else if (relsDf.columns.contains("rel_Type")) "rel_Type" 
+                      else ""
+
+    val relsDfNorm = if (relLabelCol.nonEmpty) {
+      relsDf.withColumn(relLabelCol, ConvertCsvToParquet.normLabel(col(relLabelCol)))
     } else relsDf
 
     relsDfNorm.write.mode("overwrite").parquet(relsParquetPath)
-    println(s"[PARQUET] Relationships written: $relsParquetPath (Count: ${relsDfNorm.count()})")
+    println(s"[OK] Relationships written to: $relsParquetPath (Count: ${relsDfNorm.count()})")
   }
 
   private def readCsv(path: String): DataFrame = {
@@ -50,5 +46,16 @@ class ConvertCsvToParquet(spark: SparkSession, conf: Config) {
       .option("quote", "\"")
       .option("escape", "\"")
       .csv(path)
+  }
+}
+
+object ConvertCsvToParquet {
+  private val labelAliases = Map("STUDIES_AT" -> "STUDY_AT", "WORKS_AT" -> "WORK_AT")
+  
+  val normLabel: UserDefinedFunction = udf { (s: String) =>
+    Option(s).map { str =>
+      val t = str.trim.toUpperCase.replaceAll("\\s+", "_")
+      labelAliases.getOrElse(t, t)
+    }.orNull
   }
 }

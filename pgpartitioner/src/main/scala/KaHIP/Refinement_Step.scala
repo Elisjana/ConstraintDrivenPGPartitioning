@@ -9,17 +9,17 @@ object RefinementSpark {
 
   final case class Config(
     k: Int,
-    maxIters: Int = 1,                 // this implementation is ONE-PASS (kept for future)
-    maxMovesPerIter: Int = 200,        // global cap of accepted moves
+    maxIters: Int = 1,                 
+    maxMovesPerIter: Int = 200,        
     minGain: Long = 5L,
-    imbalance: Double = 1.02,          // e.g., 1.02 => 2% imbalance
+    imbalance: Double = 1.02,          
     shuffleParts: Int = 64,
-    broadcastNodeToGroup: Boolean = false, // IMPORTANT: usually false for large graphs
-    boundaryOnly: Boolean = true,      // only refine boundary groups (big speed win)
-    perTargetPreLimitFactor: Int = 5,  // keep top (maxMovesPerIter * factor) per target before cumSum window
+    broadcastNodeToGroup: Boolean = false, 
+    boundaryOnly: Boolean = true,      
+    perTargetPreLimitFactor: Int = 5,  
     debug: Boolean = false
   )
-
+  
   /**
     * Fast, semantic-safe refinement:
     * - move unit = g_group_merged (atomic): never splits groups
@@ -31,6 +31,7 @@ object RefinementSpark {
     * nodesDF must contain: nodeIdCol, groupCol, partCol
     * relsDF must contain: srcCol, dstCol, (optional) weightColOpt
     */
+
   def refineByGroups(
       spark: SparkSession,
       nodesDF: DataFrame,
@@ -45,14 +46,13 @@ object RefinementSpark {
   ): DataFrame = {
 
     import spark.implicits._
-
-    // Sensible defaults for performance
     spark.conf.set("spark.sql.shuffle.partitions", cfg.shuffleParts.toString)
     spark.conf.set("spark.sql.adaptive.enabled", "true")
     spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
 
+
     // -----------------------------
-    // 0) Choose edge weight column
+    // Choose edge weight column
     // -----------------------------
     val weightCol: Column =
       weightColOpt
@@ -69,6 +69,7 @@ object RefinementSpark {
       .repartition($"nid")
       .persist(StorageLevel.MEMORY_AND_DISK)
 
+
     // -----------------------------
     // 2) group sizes (cached)
     // -----------------------------
@@ -78,18 +79,16 @@ object RefinementSpark {
       .agg(count(lit(1)).cast("long").as("gSize"))
       .persist(StorageLevel.MEMORY_AND_DISK)
 
-    val totalNodes: Long =
-      groupSize.agg(sum(col("gSize")).as("total")).first().getAs[Long]("total")
-
+    val totalNodes: Long = groupSize.agg(sum(col("gSize")).as("total")).first().getAs[Long]("total")
     val ideal: Long      = math.ceil(totalNodes.toDouble / cfg.k).toLong
     val capPerPart: Long = math.ceil(ideal * cfg.imbalance).toLong
 
     println(s"[REFINE] totalNodes=$totalNodes idealPerPart=$ideal capPerPart=$capPerPart")
 
+
     // -----------------------------
     // 3) group -> current partition (cached)
     // -----------------------------
-    // If your pipeline is semantic-safe, each gid should already map to exactly one partition.
     val groupPart0 = nodesDF
       .select(col(groupCol).cast("string").as("gid"), col(partCol).cast("int").as("part"))
       .groupBy($"gid")
@@ -128,18 +127,14 @@ object RefinementSpark {
 
     val joined =
       if (cfg.broadcastNodeToGroup) {
-        // Only safe if nodeToGroup is truly small (usually it isn't)
         edges0.join(broadcast(ntgSrc), Seq("src")).join(broadcast(ntgDst), Seq("dst"))
       } else {
-        // Shuffle join path (recommended for large graphs)
-        edges0
-          .repartition($"src")
+        edges0.repartition($"src")
           .join(ntgSrc.repartition($"src"), Seq("src"))
           .repartition($"dst")
           .join(ntgDst.repartition($"dst"), Seq("dst"))
       }
 
-    // Build undirected group edges (ga < gb), summed weight
     val baseEdges = joined
       .select($"g1", $"g2", $"w")
       .filter($"g1".isNotNull && $"g2".isNotNull && $"g1" =!= $"g2")
@@ -151,16 +146,15 @@ object RefinementSpark {
       .groupBy($"ga", $"gb")
       .agg(sum($"w").cast("long").as("w"))
 
-    // Directed view for joins with neighbor partitions
+
     val groupEdgesDir = baseEdges
       .select(col("ga").as("g"), col("gb").as("ng"), col("w"))
       .union(baseEdges.select(col("gb").as("g"), col("ga").as("ng"), col("w")))
       .repartition($"g")
       .persist(StorageLevel.MEMORY_AND_DISK)
 
-    // -----------------------------
-    // Helpers
-    // -----------------------------
+
+
     def computeLoadsDF(gp: DataFrame): DataFrame = {
       gp.join(groupSize, Seq("gid"), "left")
         .na.fill(0L, Seq("gSize"))
@@ -168,7 +162,6 @@ object RefinementSpark {
         .agg(sum(col("gSize")).cast("long").as("load"))
     }
 
-    /** boundary groups = groups with at least one neighbor in a different partition */
     def boundaryGroups(gp: DataFrame): DataFrame = {
       val gCur = gp.select($"gid".as("g"), $"part".as("curPart"))
       val nCur = gp.select($"gid".as("ng"), $"part".as("nPart"))
@@ -181,12 +174,7 @@ object RefinementSpark {
         .distinct()
     }
 
-    /**
-      * Compute candidate best move per group:
-      * gain(g -> p2) = wTo(p2) - wTo(curPart)
-      *
-      * Fast: choose best per group with groupBy + max(struct(...)) (NO per-group window).
-      */
+
     def computeBestMovePerGroup(gp: DataFrame): DataFrame = {
       val gCur = gp.select($"gid".as("g"), $"part".as("curPart"))
       val nCur = gp.select($"gid".as("ng"), $"part".as("nPart"))
@@ -215,7 +203,6 @@ object RefinementSpark {
           .withColumn("gain", ($"wTo" - $"wToCur").cast("long"))
           .filter($"gain" >= lit(cfg.minGain))
 
-      // Best move per group: prioritize higher gain, then higher wTo, then stable tie-break on nPart
       val best =
         cand
           .groupBy($"g", $"curPart")
@@ -230,20 +217,12 @@ object RefinementSpark {
       best
     }
 
-    /**
-      * Capacity-safe selection WITHOUT collect:
-      * - compute current loads per partition
-      * - remaining(toPart) = cap - load(toPart)
-      * - pre-limit per toPart (top gains only) to reduce window work
-      * - accept while cumulative moved size <= remaining
-      * - apply a global maxMovesPerIter too
-      */
+
     def selectMovesWithCapacity(bestMoves: DataFrame, gp: DataFrame): DataFrame = {
       val loads = computeLoadsDF(gp)
         .withColumn("remaining", (lit(capPerPart) - col("load")).cast("long"))
         .select($"p", $"remaining")
 
-      // attach gSize + remaining capacity of toPart
       val m0 = bestMoves
         .join(groupSize, Seq("gid"), "left")
         .na.fill(0L, Seq("gSize"))
@@ -251,10 +230,8 @@ object RefinementSpark {
         .na.fill(0L, Seq("remaining"))
         .drop("p")
 
-      // keep only moves that individually fit
       val m1 = m0.filter($"gSize" <= $"remaining")
 
-      // Pre-limit per toPart BEFORE cumulative sum to avoid skew-heavy windows
       val winPre = Window.partitionBy($"toPart").orderBy($"gain".desc, $"gid".asc)
       val preLimitN = math.max(cfg.maxMovesPerIter * cfg.perTargetPreLimitFactor, cfg.maxMovesPerIter)
 
@@ -263,7 +240,6 @@ object RefinementSpark {
         .filter($"rn" <= lit(preLimitN))
         .drop("rn")
 
-      // cumulative moved size within each target partition
       val winTo = Window.partitionBy($"toPart").orderBy($"gain".desc, $"gid".asc)
       val picked = mTop
         .withColumn("cumMoved", sum($"gSize").over(winTo))
@@ -275,14 +251,12 @@ object RefinementSpark {
       picked
     }
 
+
     // -------------------------
     // 5) ONE-PASS REFINE (FAST + CAPACITY SAFE)
     // -------------------------
     val groupPart = groupPart0
-
     val bestAll = computeBestMovePerGroup(groupPart)
-
-    // Only boundary groups => big speedup
     val best1 =
       if (cfg.boundaryOnly) {
         val bnd = boundaryGroups(groupPart).persist(StorageLevel.MEMORY_AND_DISK)
@@ -291,15 +265,15 @@ object RefinementSpark {
         out
       } else bestAll
 
-    val moves1 = selectMovesWithCapacity(best1, groupPart)
 
-    // Apply moves
+    val moves1 = selectMovesWithCapacity(best1, groupPart)
     val updatedGroupPart = groupPart
       .join(moves1, Seq("gid"), "left")
       .withColumn("part", coalesce(col("toPart"), col("part")))
       .drop("toPart")
       .repartition($"gid")
       .persist(StorageLevel.MEMORY_AND_DISK)
+
 
     // -------------------------
     // 6) Return refined nodes (node partitions updated via gid -> part)
@@ -310,7 +284,7 @@ object RefinementSpark {
       .drop(updatedGroupPart("gid"))
       .withColumnRenamed("part", partCol)
 
-    // cleanup
+
     nodeToGroup.unpersist()
     groupSize.unpersist()
     groupEdgesDir.unpersist()

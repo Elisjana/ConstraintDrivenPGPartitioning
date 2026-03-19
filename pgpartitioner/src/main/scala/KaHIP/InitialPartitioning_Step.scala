@@ -9,9 +9,9 @@ import scala.io.Source
 final case class KaHIPConfig(
     kaffpa: File,
     graphChecker: Option[File],
-    mode: String = "strong",            // "fast" | "eco" | "strong"
+    mode: String = "strong",           
     k: Int,
-    seeds: Seq[Int] = Seq(42, 7, 13, 101, 202),       // allow multiple tries
+    seeds: Seq[Int] = Seq(42, 7, 13, 101, 202),       
     imbalance: Double = 0.05,         
     mmapIO: Boolean = false,
     validateGraph: Boolean = false,  
@@ -21,17 +21,21 @@ final case class KaHIPConfig(
 object KaHIPRunner {
 
   def loadConfigFromRepo(): Config = {
-    val baseDir  = new File(System.getProperty("user.dir"))
-    val confFile = new File(baseDir.getParentFile, "conf/application.conf")
-    require(confFile.exists(), s"application.conf not found: ${confFile.getAbsolutePath}")
-    ConfigFactory.parseFile(confFile).resolve()
+      val baseDir = System.getProperty("user.dir")
+      val confFile = new File(baseDir + "/../conf/application.conf")
+      println(s"[INFO] Loading config from: ${confFile.getAbsolutePath}, exists=${confFile.exists()}")
+      
+      if (!confFile.exists()) {
+          throw new RuntimeException(s"Config file NOT FOUND at ${confFile.getAbsolutePath}")
+      }
+      ConfigFactory.parseFile(confFile).resolve()
   }
 
   def fromAppConf(
       conf: Config,
       k: Int,
       mode: String = "eco",
-      seeds: Seq[Int] = Seq(42, 7, 13, 101, 202), // multi-try by default
+      seeds: Seq[Int] = Seq(42, 7, 13, 101, 202), 
       imbalance: Double = 2.0,
       mmapIO: Boolean = false,
       validateGraph: Boolean = false,
@@ -56,7 +60,6 @@ object KaHIPRunner {
     (rootDir, cfg)
   }
 
-  /** Read KaHIP partition file => part per vertex (0..k-1) */
   private def readPartFile(outPartFile: File): Array[Int] = {
     val arr = Source
       .fromFile(outPartFile)
@@ -68,7 +71,6 @@ object KaHIPRunner {
     arr
   }
 
-  /** Compute balance ratio (max part weight / ideal). Lower is better; 1.0 is perfect. */
   private def balanceRatio(parts: Array[Int], k: Int, vertexWeightsOpt: Option[Array[Long]]): Double = {
     val weights = vertexWeightsOpt.getOrElse(Array.fill(parts.length)(1L))
     require(weights.length == parts.length, s"weights.length=${weights.length} != parts.length=${parts.length}")
@@ -86,9 +88,7 @@ object KaHIPRunner {
     if (ideal == 0.0) Double.PositiveInfinity else maxW / ideal
   }
 
-  /** Optional: parse cut from KaHIP stdout if you want (fallback: very large) */
   private def parseCut(stdout: String): Long = {
-    // KaHIP prints "cut              20654" or similar
     val Cut = """(?m)^\s*cut\s+(\d+)\s*$""".r
     Cut.findFirstMatchIn(stdout).map(m => m.group(1).toLong).getOrElse(Long.MaxValue)
   }
@@ -116,7 +116,6 @@ object KaHIPRunner {
     if (outPartFile.getParentFile != null && !outPartFile.getParentFile.exists())
       outPartFile.getParentFile.mkdirs()
 
-    // Validate METIS only if requested
     if (cfg.validateGraph) {
       cfg.graphChecker.foreach { gc =>
         require(gc.exists(), s"graph_checker not found: ${gc.getAbsolutePath}")
@@ -126,12 +125,11 @@ object KaHIPRunner {
       }
     }
 
-    // KaHIP arg base
     def cmd(seed: Int, outFile: File): Seq[String] = {
       val base = Seq(
         cfg.kaffpa.getAbsolutePath,
         graphFile.getAbsolutePath,
-        s"--preconfiguration=${cfg.mode}", // fast|eco|strong
+        s"--preconfiguration=${cfg.mode}", 
         s"--k=${cfg.k}",
         s"--seed=$seed",
         s"--imbalance=${cfg.imbalance}",
@@ -141,7 +139,6 @@ object KaHIPRunner {
       if (cfg.mmapIO) base :+ "--mmap_io" else base
     }
 
-    // Run multiple seeds, pick best
     var bestParts: Array[Int] = Array.emptyIntArray
     var bestBal: Double = Double.PositiveInfinity
     var bestCut: Long = Long.MaxValue
@@ -172,7 +169,6 @@ object KaHIPRunner {
         bestBal = bal
         bestCut = cut
         bestParts = parts
-        // also copy best to the requested outPartFile
         if (outPartFile.exists()) outPartFile.delete()
         java.nio.file.Files.copy(tmpOut.toPath, outPartFile.toPath)
       }

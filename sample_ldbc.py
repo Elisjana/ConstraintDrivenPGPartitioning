@@ -4,8 +4,14 @@ import random
 import shutil
 from pathlib import Path
 
-SRC = Path("/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/datasets/LDBC")
-DST = Path("/mnt/c/Projects/PhD/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED")
+
+#SRC = Path("/home/yelisjana/ConstraintDrivenPGPartitioning/datasets/LDBC")
+#DST = Path("/home/yelisjana/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED")
+
+BASE = Path.home() / "ConstraintDrivenPGPartitioning"
+SRC = BASE / "datasets" / "LDBC"
+DST = BASE / "datasets" / "LDBC_SAMPLE_BASED"
+
 
 DELIM = "|"
 RANDOM_SEED = 42

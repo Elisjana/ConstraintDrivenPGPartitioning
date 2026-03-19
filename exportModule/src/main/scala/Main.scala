@@ -4,7 +4,6 @@ import org.neo4j.driver.{AuthTokens, GraphDatabase, SessionConfig}
 import com.typesafe.config.{Config, ConfigFactory}
 import org.apache.spark.sql.SparkSession
 import java.io.File
-import java.nio.file.Paths
 
 object MainExport {
 
@@ -12,12 +11,14 @@ object MainExport {
 
         val conf: Config = {
             val baseDir = System.getProperty("user.dir")
-            val file    = new File(baseDir + "/conf/application.conf")
-            println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+            val file    = new File(baseDir + "/../conf/application.conf")
+            println(s"[INFO] Loading config from: ${file.getAbsolutePath}")
+            if (!file.exists()) {
+                throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+            }
             ConfigFactory.parseFile(file).resolve()
         }
 
-        // 2. Read Config values
         val uri  = conf.getString("neo4j.uri")
         val db   = conf.getString("neo4j.db")
         val user = conf.getString("neo4j.user")
@@ -27,49 +28,61 @@ object MainExport {
         val appName = conf.getString("sparkParquet.appName")
         val master  = conf.getString("sparkParquet.master")
 
-        // 3. Connect to Neo4j and Export CSVs
+
         val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
-        
         try {
             val session = driver.session(SessionConfig.forDatabase(db))
-            println("[EXPORT] Checking database connection...")
-            session.run("RETURN 1").consume()
-            println("[EXPORT] Connected OK.\n")
+            try {
+                println(s"[EXPORT] Connecting to Neo4j at $uri...")
+                session.run("RETURN 1").consume()
+                println("[EXPORT] Connected OK.\n")
 
-            // Ensure directory exists
-            new File(outDir).mkdirs()
+                new File(outDir).mkdirs()
 
-            CsvExporter.exportNodes(session, s"$outDir/nodes_annotated.csv")
-            CsvExporter.exportRels(session,  s"$outDir/relations_annotated.csv")
+                val nodesFile = s"$outDir/nodes_annotated.csv"
+                val relsFile  = s"$outDir/relations_annotated.csv"
 
-            println("\n[EXPORT] ALL CSV files are created.")
-            session.close()
+                println(s"[EXPORT] Exporting Nodes to $nodesFile...")
+                CsvExporter.exportNodes(session, nodesFile)
+                
+                println(s"[EXPORT] Exporting Relationships to $relsFile...")
+                CsvExporter.exportRels(session, relsFile)
 
-            // 4. Initialize Spark and Convert to Parquet
-            println("[SPARK] Starting Spark session for Parquet conversion...")
+                println("\n[EXPORT] All CSV files successfully created.")
+            } finally {
+                session.close()
+            }
+
+
+
+            println("\n[SPARK] Starting Spark session for Parquet conversion...")
             val spark = SparkSession.builder()
                 .appName(appName)
                 .master(master)
                 .getOrCreate()
 
             spark.sparkContext.setLogLevel("WARN")
-            spark.sparkContext.setLogLevel("OFF")
 
             try {
                 val converter = new ConvertCsvToParquet(spark, conf)
                 converter.run()
-                println("\n[SUCCESS] All data converted to Parquet.")
+                println("\n[SUCCESS] Pipeline Complete: CSVs converted to Parquet.")
+            } catch {
+                case e: Exception =>
+                    println(s"[ERROR] Spark transformation failed: ${e.getMessage}")
+                    e.printStackTrace()
             } finally {
                 spark.stop()
             }
 
-            session.close()
-
+        } catch {
+            case e: Exception =>
+                println(s"[ERROR] Export process failed: ${e.getMessage}")
+                e.printStackTrace()
         } finally {
             driver.close()
-            // ADD THESE TWO LINES TO PREVENT THE ERROR:
-            System.out.flush() 
-            sys.exit(0) 
+            println("[INFO] Resources released. Exiting.")
+            sys.exit(0)
         }
     }
 }

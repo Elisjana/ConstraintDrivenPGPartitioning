@@ -15,25 +15,33 @@ object Coarsening {
       spark: SparkSession,
       nodesParquetPath: String,
       relsParquetPath: String,
-      outBase: String,   // ✅ use this for outputs
+      outBase: String,   
       k: Int,
-      nodeIdCol: String  // ✅ use this for node id
+      nodeIdCol: String  
   ): Unit = {
 
     import spark.implicits._
 
-    val conf: Config = {
+    /*val conf: Config = {
       val baseDir = Paths.get(System.getProperty("user.dir"))
       val file    = baseDir.getParent.resolve("conf/application.conf").toFile
       if (!file.exists())
         throw new RuntimeException(s"application.conf not found in:\n  ${file.getAbsolutePath}\n")
       println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
       ConfigFactory.parseFile(file).resolve()
+    }*/
+
+    val conf: Config = {
+        val baseDir = System.getProperty("user.dir")
+        val file    = new File(baseDir + "/../conf/application.conf")
+        println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+        if (!file.exists()) {
+            throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+        }
+        ConfigFactory.parseFile(file).resolve()
     }
 
     val rootDir = conf.getString("paths.rootDir")
-
-    // ✅ OUTPUTS: driven by outBase (no hard-coded neo4jExport here)
     val outSuperNodesParquet = s"$outBase/coarsened_nodes_parquet"
     val outSuperEdgesParquet = s"$outBase/coarsened_edges_directed_parquet"
     val outSuperNodesJson    = s"$outBase/coarsened_nodes_json"
@@ -55,7 +63,7 @@ object Coarsening {
     relsDf.printSchema()
 
     // ------------------------------------------------------------
-    // 0) STRICT semantic coarsening: NEVER split g_group_merged
+    // STRICT semantic coarsening: NEVER split g_group_merged
     //    => preserves your semantic groups (gM) exactly
     // ------------------------------------------------------------
     val nodeToSuper = nodesDf
@@ -88,35 +96,13 @@ object Coarsening {
     // NOTE: rels parquet uses src_ID / dst_ID
     // ------------------------------------------------------------
     
-
-    /*val srcMap = nodeToSuper.select($"node_ID".as("src_ID"), $"sid".as("srcSid"))
-    val dstMap = nodeToSuper.select($"node_ID".as("dst_ID"), $"sid".as("dstSid"))
-
-    val relsPrepared = relsDf
-        .select(col("src_ID").cast("long"), col("dst_ID").cast("long"), col("rel_Type"))
-        .repartition(col("src_ID"))   // helps the first join
-
-    val srcPrepared = srcMap.repartition(col("src_ID"))
-    val dstPrepared = dstMap.repartition(col("dst_ID"))
-
-    val superEdgesDf = relsPrepared
-        .join(srcPrepared, Seq("src_ID"))
-        .repartition(col("dst_ID"))   // helps the second join
-        .join(dstPrepared, Seq("dst_ID"))
-        .filter($"srcSid" =!= $"dstSid")
-        .groupBy($"srcSid", $"dstSid", $"rel_Type")
-        .agg(count(lit(1)).cast("long").as("weight"))
-        .persist(StorageLevel.MEMORY_AND_DISK)*/
-
         spark.conf.set("spark.sql.adaptive.enabled", "true")
         spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
-
-        // IMPORTANT: tune this. 200 often wastes time unless you have huge cluster cores.
-        spark.conf.set("spark.sql.shuffle.partitions", "64")  // try 64, 128 on cluster
+        spark.conf.set("spark.sql.shuffle.partitions", "64")  
 
         val nodeMap = nodeToSuper
         .select(col("node_ID").cast("long"), col("sid").cast("string"))
-        .repartition(col("node_ID"))                       // one-time partitioning
+        .repartition(col("node_ID"))                      
         .persist(StorageLevel.MEMORY_AND_DISK)
 
         val relsPrepared = relsDf
@@ -132,6 +118,7 @@ object Coarsening {
             .groupBy(col("srcSid"), col("dstSid"), col("rel_Type"))
             .agg(count(lit(1)).cast("long").as("weight"))
             .persist(StorageLevel.MEMORY_AND_DISK)
+
 
     // ------------------------------------------------------------
     // 3) Undirected coarsened graph for KaHIP
@@ -151,24 +138,6 @@ object Coarsening {
     //    (DataFrame-native; avoids RDD zipWithIndex)
     // ------------------------------------------------------------
 
-    /*val sidRdd = superNodesBaseDf
-        .select(trim(col("sid")).cast("string").as("sid"))
-        .distinct()
-        .orderBy(col("sid"))
-        .rdd
-        .map(_.getString(0))
-
-    val sidVidRdd = sidRdd.zipWithIndex().map { case (sid, idx) => (sid, idx + 1L) } // 1-based
-
-    val superIdMapDf = spark.createDataFrame(sidVidRdd)
-    .toDF("sid", "vid")
-    .persist(StorageLevel.MEMORY_AND_DISK)
-
-    val nVertices = superIdMapDf.count()
-
-    println("[NODES] ID mapping preview:")
-    superIdMapDf.show(10, truncate = false)*/
-
     val sids: Array[String] =
         superNodesBaseDf
             .select(trim(col("sid")).as("sid"))
@@ -179,7 +148,7 @@ object Coarsening {
 
         val superIdMapDf =
         spark.createDataFrame(
-            sids.zipWithIndex.map { case (sid, idx) => (sid, idx + 1) } // 1-based: 1..n
+            sids.zipWithIndex.map { case (sid, idx) => (sid, idx + 1) } 
         ).toDF("sid", "vid")
         .persist(StorageLevel.MEMORY_AND_DISK)
 
@@ -202,6 +171,7 @@ object Coarsening {
     println("[EDGES] Undirected edges for KaHIP preview:")
     undirectedEdgesForKaHIP.show(10, truncate = false)
 
+
     // ------------------------------------------------------------
     // 5) Vertex weights for KaHIP (balance by numNodes only)
     // ------------------------------------------------------------
@@ -210,6 +180,7 @@ object Coarsening {
       .join(superIdMapDf, Seq("sid"), "inner")
       .select(col("vid").cast("long").as("vid"), col("vw"))
       .persist(StorageLevel.MEMORY_AND_DISK)
+
 
     // ------------------------------------------------------------
     // 6) Write METIS graph (fmt=11 : vertex + edge weights)
@@ -241,11 +212,8 @@ object Coarsening {
     // ------------------------------------------------------------
     superNodesBaseDf.write.mode("overwrite").parquet(outSuperNodesParquet)
     superEdgesDf.write.mode("overwrite").parquet(outSuperEdgesParquet)
-    //superNodesBaseDf.write.mode("overwrite").json(outSuperNodesJson)
-    //superEdgesDf.write.mode("overwrite").json(outSuperEdgesJson)
     undirectedEdgesForKaHIP.write.mode("overwrite").parquet(outUndirEdgesParquet)
     superIdMapDf.write.mode("overwrite").parquet(outIdMapParquet)
-    //superIdMapDf.write.mode("overwrite").option("header", "true").csv(outIdMapParquet + "_csv")
 
     println(s"[COARSEN] Supernodes parquet: $outSuperNodesParquet")
     println(s"[COARSEN] Superedges (directed) parquet: $outSuperEdgesParquet")
@@ -255,7 +223,6 @@ object Coarsening {
     println(s"[COARSEN] Supernode id map parquet: $outIdMapParquet")
     println(s"[METIS] Wrote: ${metisFile.getAbsolutePath}")
 
-    // cleanup
     nodeToSuper.unpersist()
     superNodesBaseDf.unpersist()
     superEdgesDf.unpersist()
@@ -297,7 +264,6 @@ object Coarsening {
 
     spark.conf.set("spark.sql.shuffle.partitions", shuffleParts.toString)
 
-    // Clean undirected edges (a<b)
     val cleanEdges = edgesDf
       .select(
         col("uId").cast("long").as("u"),
@@ -310,10 +276,8 @@ object Coarsening {
       .withColumn("b", greatest($"u", $"v"))
       .select($"a".as("u"), $"b".as("v"), $"w")
 
-    // m = number of undirected edges
     val mEdges = cleanEdges.count()
 
-    // Build directed adjacency with summed weights
     val adjPairs = cleanEdges.select($"u".as("src"), $"v".as("nbr"), $"w")
       .union(cleanEdges.select($"v".as("src"), $"u".as("nbr"), $"w"))
 
@@ -321,7 +285,6 @@ object Coarsening {
       .groupBy($"src", $"nbr")
       .agg(sum($"w").as("w"))
 
-    // adjacency tokens: "nbr w nbr w ..."
     val adjLines = summed
       .groupBy($"src")
       .agg(sort_array(collect_list(struct($"nbr", $"w"))).as("pairs"))
@@ -330,12 +293,10 @@ object Coarsening {
         expr("concat_ws(' ', transform(pairs, x -> concat(x.nbr, ' ', x.w)))").as("nbrLine")
       )
 
-    // vertex weights (default 1 if missing)
     val vW = vertexWeightsDf
       .select(col("vid").cast("long").as("src"), col("vw").cast("long").as("vw"))
       .dropDuplicates("src")
 
-    // Ensure we output EXACTLY nVertices lines (even isolated vertices)
     val allV = spark.range(1L, nVertices + 1L).toDF("src")
 
     val it = allV
@@ -348,7 +309,6 @@ object Coarsening {
 
     val pw = new PrintWriter(outFile)
     try {
-      // 11 => vertex weights + edge weights
       pw.println(s"$nVertices $mEdges 11 1")
       while (it.hasNext) {
         val r = it.next()
@@ -360,7 +320,6 @@ object Coarsening {
     } finally {
       pw.close()
     }
-
     println(s"[METIS] Wrote METIS graph (vertex+edge weights) to: ${outFile.getAbsolutePath} (n=$nVertices, m=$mEdges)")
   }
 }

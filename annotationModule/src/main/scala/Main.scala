@@ -10,15 +10,16 @@ object Main {
 
         val conf: Config = {
             val baseDir = System.getProperty("user.dir")
-            val file    = new File(baseDir + "/conf/application.conf")
+            val file    = new File(baseDir + "/../conf/application.conf")
             println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+            if (!file.exists()) {
+                throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+            }
             ConfigFactory.parseFile(file).resolve()
         }
 
-        // --- 1. READ INPUT ---
         val path = if (args.nonEmpty) args(0) else conf.getString("paths.jsonConstraints")
 
-        // --- 2. NEO4J CONFIGURATIONS ---
         val uri  = conf.getString("neo4j.uri")
         val db   = conf.getString("neo4j.db")
         val user = conf.getString("neo4j.user")
@@ -28,6 +29,7 @@ object Main {
         val batchSize: Int = conf.getInt("query-tuning.maxbatchsize")
         val constraintBatchSize: Int = conf.getInt("constraint-tuning.constraintBatchSize")
 
+
         println(s"[main] Loading constraints from: $path")
         val constraints = SemanticAnnotation.loadConstraints(path, true)
         println(s"[main] Total constraints loaded: ${constraints.size}")
@@ -36,16 +38,13 @@ object Main {
         var ok     = 0
         var fail   = 0
 
-        // --- 3. CONNECT TO NEO4J ---
         val driver = GraphDatabase.driver(uri, AuthTokens.basic(user, pass))
         try {
             val session = driver.session(SessionConfig.forDatabase(db))
             try {
-                // Connection Check
                 val ping = session.run("RETURN 1 AS ok").single().get("ok").asInt()
                 if (ping == 1) println("Connected to Neo4j successfully!")
 
-                // --- 4. AUTO-RESET (CLEAN OLD DATA) ---
                 println("[main] Cleaning old annotation properties to ensure fresh results...")
                 session.writeTransaction(new TransactionWork[Unit] {
                     override def execute(tx: Transaction): Unit = {

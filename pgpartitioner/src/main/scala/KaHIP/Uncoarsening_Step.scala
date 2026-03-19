@@ -11,22 +11,9 @@ import java.io.{File, PrintWriter}
  *
  * So uncoarsening is simply:
  *   nodePart[v] = coarsePart[ nodeToGM[v] ]
- *
- * Notes / assumptions:
- * - nodeToGM maps each node index v (0..numNodes-1) to a gM index (0..numGM-1)
- * - coarsePart is KaHIP output per supervertex/SV (size = numSV = numGM),
- *   values are in [0, k).
  */
 object Uncoarsening {
 
-  /**
-   * Pure uncoarsening (no file output).
-   *
-   * @param coarsePart partition per SV (KaHIP output), size = numSV == numGM
-   * @param nodeToGM   node index -> gM index, size = numNodes
-   * @param k          number of partitions
-   * @return           node partition assignment, size = numNodes
-   */
   def uncoarsenNoSplitGM(
       coarsePart: Array[Int],
       nodeToGM: Array[Int],
@@ -37,9 +24,6 @@ object Uncoarsening {
     require(coarsePart.nonEmpty, "coarsePart empty")
     require(nodeToGM.nonEmpty, "nodeToGM empty")
 
-    // In NO-SPLIT pipeline, gM <-> SV is 1:1, so sizes must match by construction.
-    // (If you keep gmToSV around elsewhere, it should be identity.)
-    // We cannot verify numGM directly here, but we can validate indices safely.
 
     val nodePart = Array.ofDim[Int](nodeToGM.length)
 
@@ -65,8 +49,8 @@ object Uncoarsening {
   }
 
   /**
-   * Uncoarsen and write node partitioning to file (one partition id per line).
-   */
+    * UNCOARSEN and WRITE node partitioning to file (one partition id per line).
+  */
   def uncoarsenAndWriteNoSplitGM(
       coarsePart: Array[Int],
       nodeToGM: Array[Int],
@@ -89,10 +73,6 @@ object Uncoarsening {
     nodePart
   }
 
-  /**
-   * Read a KaHIP .part file (one partition id per line).
-   * This returns the "coarsePart" array in SV order (0..numSV-1).
-   */
   def readPartFile(partFile: File): Array[Int] = {
     require(partFile.exists(), s"Partition file not found: ${partFile.getAbsolutePath}")
     scala.io.Source

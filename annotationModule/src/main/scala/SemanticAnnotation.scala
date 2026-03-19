@@ -11,12 +11,16 @@ import java.io.File
 
 object SemanticAnnotation {
 
-    // --- CONFIG & MODELS ---
     val conf: Config = {
         val baseDir = System.getProperty("user.dir")
-        val file    = new File(baseDir + "/conf/application.conf")
+        val file    = new File(baseDir + "/../conf/application.conf")
+        println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+        if (!file.exists()) {
+            throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+        }
         ConfigFactory.parseFile(file).resolve()
     }
+
     val batchSize: Int = conf.getInt("query-tuning.batchsize")
 
     final case class Node(varName: String, label: String)
@@ -24,7 +28,6 @@ object SemanticAnnotation {
     final case class Side(nodes: Vector[Node], edges: Vector[Edge])
     final case class ConstraintObj(id: String, dataset: String, ctype: String, lhs: Side, rhs: Side)
 
-    // --- LOGIC METHODS ---
 
     private def lhsSignature(side: Side): String = {
         val varToLabel = side.nodes.map(n => n.varName -> n.label).toMap
@@ -41,16 +44,10 @@ object SemanticAnnotation {
     private def propKeyForConstraint(c: ConstraintObj): String = c.id.replaceAll("[^A-Za-z0-9_]", "_")
     private def hashHex(s: String): String = f"${scala.util.hashing.MurmurHash3.stringHash(s)}%08x"
 
-
-
-
-    // This version accepts the 4 arguments your Main.scala is sending
     def runConstraint(session: Session, c: ConstraintObj, isDebugMode: Boolean, bSize: Int): Unit = {
-        // We just ignore the 'isDebugMode' boolean and call the real logic
         runConstraint(session, c, bSize)
     }
 
-    // This is the actual logic method
     def runConstraint(session: Session, c: ConstraintObj, bSize: Int): Unit = {
         val sig = lhsSignature(c.lhs)
         if (sig.isEmpty || sig == "nodes[]|edges[]") return 
@@ -83,10 +80,6 @@ object SemanticAnnotation {
         }
     }
 
-    /**
-     * PHASE 2: Merging logic updated for CONTEXTUAL ISOLATION
-     * Now requires EXACT label set matches instead of subsets.
-     */
     def computeMergedGroupsAllLabels(session: Session, constraints: Vector[ConstraintObj]): Long = {
         val allSigs = constraints.map(c => lhsSignature(c.lhs))
             .filter(s => s.nonEmpty && s != "nodes[]|edges[]").distinct
@@ -159,7 +152,6 @@ object SemanticAnnotation {
         totalUpdated
     }
 
-    // --- SUMMARY PRINTER ---
     def printFinalMergedSummary(session: Session): Unit = {
         val query = 
             """MATCH (n) 
@@ -173,7 +165,6 @@ object SemanticAnnotation {
         session.readTransaction(new TransactionWork[Unit] {
             override def execute(tx: Transaction): Unit = {
                 val res = tx.run(query)
-                // Map: GID -> (Signature, TotalNodes, Map(Label -> Count))
                 val summary = mutable.Map[String, (String, Long, mutable.Map[String, Long])]()
 
                 while (res.hasNext) {
@@ -196,7 +187,6 @@ object SemanticAnnotation {
                     println(f"\nGROUP ID      : $gid")
                     println(f"TOTAL NODES   : $total")
                     
-                    // Logic to show all unique labels involved in this group
                     val uniqueLabels = labels.keys.toSeq.sorted.mkString(", ")
                     println(f"UNIQUE LABELS : [ $uniqueLabels ]")
 
@@ -220,14 +210,9 @@ object SemanticAnnotation {
 
     def printMergedGroupStatsAllLabels(session: Session, limit: Int): Unit = printFinalMergedSummary(session)
 
-    // --- UTILITIES ---
     def fetchAllNodeLabels(session: Session): Vector[String] = session.readTransaction(new TransactionWork[Vector[String]] { override def execute(tx: Transaction): Vector[String] = tx.run("CALL db.labels() YIELD label RETURN label").list().asScala.map(_.get("label").asString()).toVector })
     
-    
     def ensureGroupIndex(session: Session, label: String): Unit = session.writeTransaction(new TransactionWork[Unit] { override def execute(tx: Transaction): Unit = tx.run(s"CREATE INDEX IF NOT EXISTS FOR (n:`$label`) ON (n.g_group)") })
-    
-    
-    //def assignAllUnmatchedToFallbackGroupAllLabels(session: Session, gid: String, bSize: Int): Unit = { fetchAllNodeLabels(session).foreach { lbl => var hasMore = true; while(hasMore) { val res = session.writeTransaction(new TransactionWork[Long] { override def execute(tx: Transaction): Long = tx.run(s"MATCH (n:`$lbl`) WHERE n.g_group IS NULL WITH n LIMIT $bSize SET n.g_group = $$gid RETURN count(n) as cnt", Values.parameters("gid", gid)).single().get("cnt").asLong() }); if (res < bSize) hasMore = false } } }
     
     def assignAllUnmatchedToFallbackGroupAllLabels(session: Session, gid: String, bSize: Int): Unit = {
         val fallbackSig = "nodes[UNMATCHED]|edges[NONE]"
@@ -255,8 +240,12 @@ object SemanticAnnotation {
     }
     
     def loadConstraints(path: String, echo: Boolean): Vector[ConstraintObj] = { val src = Source.fromFile(path, "UTF-8"); try { val text = src.mkString; val chunks = if (text.trim.startsWith("{")) splitJsonObjects(text) else text.split("\n").toVector; val parsed = chunks.flatMap(parseConstraint); if (echo) println(s"[load] parsed ${parsed.size} constraints from $path"); parsed } finally src.close() }
+    
     private def splitJsonObjects(text: String): Vector[String] = { val out = mutable.ArrayBuffer[String](); var d = 0; var s = -1; var i = 0; var str = false; var esc = false; while (i < text.length) { val c = text.charAt(i); if (str) { if (esc) esc = false else if (c == '\\') esc = true else if (c == '"') str = false } else { if (c == '"') str = true else if (c == '{') { if (d == 0) s = i; d += 1 } else if (c == '}') { d -= 1; if (d == 0 && s >= 0) { out += text.substring(s, i + 1); s = -1 } } }; i += 1 }; out.toVector }
+    
     private def parseConstraint(l: String): Option[ConstraintObj] = Try { val js = ujson.read(l.trim); def side(o: ujson.Value) = Side(o.obj.get("nodes").map(_.arr.toVector.map(n => Node(n.obj("var").str, n.obj("label").str))).getOrElse(Vector.empty), o.obj.get("edges").map(_.arr.toVector.map(e => Edge(e.obj("var").str, CommonUtils.normalizeRelLabel(e.obj("label").str), e.obj("src").str, e.obj("dst").str))).getOrElse(Vector.empty)); ConstraintObj(js.obj("id").str, js.obj.get("dataset").map(_.str).getOrElse("unk"), js.obj.get("type").map(_.str).getOrElse("GGD"), side(js("lhs")), side(js("rhs"))) }.toOption
+    
     private def buildPattern(s: Side): String = { val n = s.nodes.map(n => s"(${n.varName}:${n.label})").mkString(", "); val e = s.edges.map(e => s"(${e.src})-[:${e.label}]->(${e.dst})").mkString(", "); if (e.isEmpty) n else s"$n, $e" }
+    
     def printGroupStats(s: Session): Unit = s.readTransaction(new TransactionWork[Unit] { override def execute(tx: Transaction): Unit = { val res = tx.run("MATCH (n) WHERE exists(n.g_group) RETURN n.g_group AS gid, count(*) AS cnt ORDER BY cnt DESC"); println("\n[stats][g_group]"); while (res.hasNext) { val rec = res.next(); println(f"  ${rec.get("gid").asString()}%-20s -> ${rec.get("cnt").asLong()}%10d nodes") } } })
 }

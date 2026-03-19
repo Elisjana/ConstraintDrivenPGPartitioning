@@ -25,9 +25,14 @@ case "$MODE" in
       sleep 2
     done
 
-    echo "Neo4j is up on bolt://localhost:$NEO4J_PORT (db=$NEO4J_DB)"
+    #echo "Neo4j is up on bolt://localhost:$NEO4J_PORT (db=$NEO4J_DB)"
+    #echo "Login: $NEO4J_USER / $NEO4J_PASS"
+    #echo "Now open: http://localhost:7474/browser/"
+
+    HOST_IP=$(hostname -I | awk '{print $1}')
+    echo "Neo4j is up on bolt://$HOST_IP:$NEO4J_PORT (db=$NEO4J_DB)"
     echo "Login: $NEO4J_USER / $NEO4J_PASS"
-    echo "Now open: http://localhost:7474/browser/"
+    echo "Browser: http://$HOST_IP:$NEO4J_HTTP_PORT/browser/"
     ;;
 
   stop)

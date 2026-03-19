@@ -10,7 +10,6 @@ object buildSHINERinput {
         keepOnlyIntraPartitionEdges: Boolean = false
     )
 
-
     def buildNodesFinal(
         nodesOrigDF: DataFrame,
         refinedNodesDF: DataFrame

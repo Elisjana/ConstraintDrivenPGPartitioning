@@ -11,8 +11,11 @@ object Main {
 
         val conf: Config = {
             val baseDir = System.getProperty("user.dir")
-            val file    = new File(baseDir + "/conf/application.conf")
+            val file    = new File(baseDir + "/../conf/application.conf")
             println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+            if (!file.exists()) {
+                throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+            }
             ConfigFactory.parseFile(file).resolve()
         }
 
@@ -28,8 +31,8 @@ object Main {
         println("[INFO] Starting Constraint Serialization...")
         ConstraintSerializer.processAll(inputRoot, version, outRoot)
        
-        println("[INFO] Starting shiner Constraint Serialization...")
-        shinerSerializer.processAll(inputRoot, version, outRoot)
+        //println("[INFO] Starting shiner Constraint Serialization...")
+        //shinerSerializer.processAll(inputRoot, version, outRoot)
         
 
         println("[INFO] Serialization Complete.")

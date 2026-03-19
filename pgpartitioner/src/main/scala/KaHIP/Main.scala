@@ -20,11 +20,12 @@ object MainPartitioner {
   def main(args: Array[String]): Unit = {
 
     val conf: Config = {
-        val baseDir = Paths.get(System.getProperty("user.dir"))
-        val file    = baseDir.getParent.resolve("conf/application.conf").toFile
-        if (!file.exists())
-          throw new RuntimeException(s"application.conf not found in:\n  ${file.getAbsolutePath}\n")
+        val baseDir = System.getProperty("user.dir")
+        val file    = new File(baseDir + "/../conf/application.conf")
         println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
+        if (!file.exists()) {
+            throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
+        }
         ConfigFactory.parseFile(file).resolve()
     }
 
@@ -33,6 +34,10 @@ object MainPartitioner {
     val nodesParquetPath = s"$baseDir/nodes_annotated.parquet"
     val relsParquetPath  = s"$baseDir/relations_annotated.parquet"
     val outBase         = s"$rootDir/data"
+
+    //val appName = conf.getString("sparkParquet.appName")
+    val master  = conf.getString("sparkParquet.master")
+
 
     println(s"nodesParquetPath: $nodesParquetPath")
     println(s"relsParquetPath:  $relsParquetPath")
@@ -45,13 +50,11 @@ object MainPartitioner {
     // -----------------------------------------------------------
     val spark = SparkSession.builder()
       .appName("ConstraintDrivenPGPartitioning - MainPartitioner")
-      .master("local[*]")
+      .master(master)
       .getOrCreate()
 
     import spark.implicits._
     spark.sparkContext.setLogLevel("WARN")
-
-
 
     // -----------------------------------------------------------
     // COARSENING STEP
@@ -66,8 +69,6 @@ object MainPartitioner {
       k                = k,
       nodeIdCol        = "node_ID"
     )
-
-
 
     // -----------------------------------------------------------
     // INITIAL PARTITIONING STEP (KaHIP)
@@ -142,7 +143,6 @@ object MainPartitioner {
     println(s"[KaHIP] Assignments: ${assignment.length} vertices")
 
 
-
     // -----------------------------------------------------------
     // UNCOARSENING STEP (NO-SPLIT gM => sid == g_group_merged)
     // -----------------------------------------------------------
@@ -198,8 +198,6 @@ object MainPartitioner {
       StandardCopyOption.REPLACE_EXISTING
     )
     println(s"[UNCOARSENING] Done. Wrote: ${uncoarsenedOut.getAbsolutePath}")
-
-
 
 
     // ------------------------------------------------------------
@@ -339,13 +337,11 @@ object MainPartitioner {
     // 4. IMPROVED NODE MAPPING: KEEP partition column for Spark folder structure
     val nodesForShiner = nodesFinalDF.select(
         col("node_ID").as("id"),
-        // Label logic
         coalesce(
           if (nodesFinalDF.columns.contains("labels")) col("labels") else lit(null),
           if (nodesFinalDF.columns.contains("label")) col("label") else lit(null),
           lit("Unknown") 
         ).as("label"),
-        // Property logic
         when(
           coalesce(
             if (nodesFinalDF.columns.contains("properties_json")) col("properties_json") else lit(null),
@@ -417,7 +413,6 @@ object MainPartitioner {
 
     println(s"[OK] SUCCESS: Partitioned sHINER input written to $baseDir")
 
-    // Cleanup
     idMapCleanDF.unpersist()
     nodePartOutDF.unpersist()
     nodesWithPart.unpersist()
