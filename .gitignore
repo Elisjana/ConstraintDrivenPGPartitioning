@@ -52,17 +52,20 @@ neo4j-community-4.4.12-*/
 neo4j-*/               
 *.zip   
 
-# Ignore everything inside output/neo4jExport
-data/**
-output/neo4jExport/**
-external-jars/**
 
-# BUT keep the folder itself
-!data/
-!data/.gitkeep
+# =========================
+# DATA → ignore everything
+# =========================
+data/
 
-!output/neo4jExport/
-!output/neo4jExport/.gitkeep
+# =========================
+# OUTPUT → ignore everything
+# =========================
+output/
 
-!external-jars/
+# =========================
+# EXTERNAL JARS
+# Keep folder, ignore contents
+# =========================
+external-jars/*
 !external-jars/.gitkeep

@@ -1,0 +1,9 @@
+{
+  "runId": "run_20260320_105538",
+  "mode": "whole_dataset",
+  "partitionId": null,
+  "experimentDir": "/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/experiments/runs/run_20260320_105538/whole",
+  "nodesInputPath": "/home/ymeralli/ConstraintDrivenPGPartitioning/output/neo4jExport/nodes_final.parquet",
+  "edgesInputPath": "/home/ymeralli/ConstraintDrivenPGPartitioning/output/neo4jExport/relations_final.parquet",
+  "shinerOutputDir": "/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/whole_graph/shiner_output"
+}

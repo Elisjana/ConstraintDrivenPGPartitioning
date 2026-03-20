@@ -3,7 +3,8 @@ package shinerModule
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.functions.col
 
-import java.nio.file.{Files, Paths, Path, StandardOpenOption}
+import java.nio.charset.StandardCharsets
+import java.nio.file.{Files, Path, Paths, StandardOpenOption}
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import scala.collection.JavaConverters._
@@ -38,8 +39,36 @@ object ReasoningMetrics {
     timestamp: String
   )
 
+  case class ComparisonMetrics(
+    wholeMode: String,
+    partitionMode: String,
+
+    wholeRuntimeSeconds: Double,
+    partitionTotalRuntimeSeconds: Double,
+    runtimeDifferenceSeconds: Double,
+    runtimeRatio: Double,
+
+    wholeNewNodes: Long,
+    partitionTotalNewNodes: Long,
+    nodeClosureLoss: Long,
+    nodeClosureRetentionPercent: Double,
+
+    wholeNewEdges: Long,
+    partitionTotalNewEdges: Long,
+    edgeClosureLoss: Long,
+    edgeClosureRetentionPercent: Double,
+
+    wholeClosureComputed: Boolean,
+    partitionClosureComputed: Boolean,
+
+    timestamp: String
+  )
+
+  private val TsFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+  private val RunFmt = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+
   def newRunId(): String =
-    "run_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+    "run_" + LocalDateTime.now().format(RunFmt)
 
   def ensureDir(path: String): Unit = {
     val p = Paths.get(path)
@@ -111,10 +140,12 @@ object ReasoningMetrics {
       .toSet
   }
 
-  private def listImmediateSubdirs(path: String): Seq[Path] = {
-    val root = Paths.get(path)
-    if (!Files.exists(root) || !Files.isDirectory(root)) return Seq.empty
-    Files.list(root).iterator().asScala.filter(Files.isDirectory(_)).toSeq
+  private def listImmediateSubdirs(path: Path): Seq[Path] = {
+    if (!Files.exists(path) || !Files.isDirectory(path)) return Seq.empty
+    Files.list(path).iterator().asScala
+      .filter(Files.isDirectory(_))
+      .toSeq
+      .sortBy(_.getFileName.toString)
   }
 
   private def listDataFilesRecursive(dir: Path): Seq[Path] = {
@@ -124,34 +155,40 @@ object ReasoningMetrics {
       .filter(Files.isRegularFile(_))
       .filter { p =>
         val name = p.getFileName.toString.toLowerCase
-        !name.startsWith(".") && !name.startsWith("_")
+        !name.startsWith(".") &&
+        !name.startsWith("_") &&
+        !name.endsWith(".crc") &&
+        !name.endsWith(".success")
       }
       .toSeq
+      .sortBy(_.toString)
   }
 
   private def readAuto(spark: SparkSession, path: String): DataFrame = {
-      val lower = path.toLowerCase
+    val lower = path.toLowerCase
 
-      if (lower.endsWith(".json")) {
+    if (lower.endsWith(".json")) {
+      spark.read.option("multiLine", "true").json(path)
+    } else if (lower.endsWith(".jsonl")) {
+      spark.read.json(path)
+    } else if (lower.endsWith(".csv")) {
+      spark.read.option("header", "true").csv(path)
+    } else if (lower.endsWith(".parquet")) {
+      spark.read.parquet(path)
+    } else {
+      try {
         spark.read.option("multiLine", "true").json(path)
-      } else if (lower.endsWith(".csv")) {
-        spark.read.option("header", "true").csv(path)
-      } else if (lower.endsWith(".parquet")) {
-        spark.read.parquet(path)
-      } else {
+      } catch {
+        case _: Throwable =>
           try {
-            spark.read.option("multiLine", "true").json(path)
+            spark.read.parquet(path)
           } catch {
             case _: Throwable =>
-              try {
-                spark.read.parquet(path)
-              } catch {
-                case _: Throwable =>
-                  spark.read.option("header", "true").csv(path)
-              }
+              spark.read.option("header", "true").csv(path)
           }
       }
     }
+  }
 
   private def countAnyPath(spark: SparkSession, path: String): Long =
     safeCount(readAuto(spark, path))
@@ -162,38 +199,188 @@ object ReasoningMetrics {
     else files.map(f => countAnyPath(spark, f.toString)).sum
   }
 
-  def countShinerOutputByLabels(
-      spark: SparkSession,
+  private def normalizeName(s: String): String =
+    s.trim.toLowerCase.replaceAll("[_\\-\\s]+", "")
+
+  private def partitionDirMatches(name: String, partitionId: Int): Boolean = {
+    val n = normalizeName(name)
+    val pid = partitionId.toString
+
+    n == pid ||
+    n == s"part$pid" ||
+    n == s"part=$pid" ||
+    n == s"partition$pid" ||
+    n == s"partition=$pid" ||
+    n == s"p$pid"
+  }
+
+  private def containsLabelFolders(
+      dir: Path,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String]
+  ): Boolean = {
+    val allowed = (nodeLabels ++ edgeLabels).map(normalizeName)
+    listImmediateSubdirs(dir).exists { sub =>
+      allowed.contains(normalizeName(sub.getFileName.toString))
+    }
+  }
+
+  /**
+    * Finds the directory that directly contains the label folders.
+    *
+    * Supported patterns:
+    * 1) whole dataset:
+    *      shiner_output/Person
+    *      shiner_output/KNOWS
+    *
+    * 2) per partition with a parent folder:
+    *      shiner_output/part=0/Person
+    *      shiner_output/part=0/KNOWS
+    *
+    * 3) per partition when caller already passes the partition folder:
+    *      .../part=0/Person
+    *      .../part=0/KNOWS
+    */
+  private def resolveLabelRoot(
       shinerOutputDir: String,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String],
+      partitionId: Option[Int]
+  ): Path = {
+
+    val root = Paths.get(shinerOutputDir)
+
+    if (!Files.exists(root) || !Files.isDirectory(root)) {
+      throw new RuntimeException(s"shiner_output directory does not exist: $shinerOutputDir")
+    }
+
+    // Case A: root itself already contains label folders
+    if (containsLabelFolders(root, nodeLabels, edgeLabels)) {
+      return root
+    }
+
+    // Case B: root contains partition subfolders and we want one partition
+    partitionId match {
+      case Some(pid) =>
+        val subdirs = listImmediateSubdirs(root)
+        val matchedPartitionDir = subdirs.find { d =>
+          partitionDirMatches(d.getFileName.toString, pid)
+        }
+
+        matchedPartitionDir match {
+          case Some(partDir) if containsLabelFolders(partDir, nodeLabels, edgeLabels) =>
+            partDir
+
+          case Some(partDir) =>
+            throw new RuntimeException(
+              s"Found partition folder '${partDir.toString}' but it does not contain label folders for partition $pid"
+            )
+
+          case None =>
+            throw new RuntimeException(
+              s"No partition folder matching partitionId=$pid found under $shinerOutputDir"
+            )
+        }
+
+      case None =>
+        throw new RuntimeException(
+          s"No label folders found directly under $shinerOutputDir, and no partitionId was provided to resolve a partition-specific subfolder"
+        )
+    }
+  }
+
+  private def countLabelFoldersDirectly(
+      spark: SparkSession,
+      labelRootDir: Path,
       nodeLabels: Set[String],
       edgeLabels: Set[String]
   ): GraphCounts = {
 
-    val subdirs = listImmediateSubdirs(shinerOutputDir)
+    val subdirs = listImmediateSubdirs(labelRootDir)
     if (subdirs.isEmpty) {
-      throw new RuntimeException(s"No label folders found under shiner_output: $shinerOutputDir")
+      throw new RuntimeException(s"No subdirectories found under label root: $labelRootDir")
     }
+
+    val normalizedNodeLabels = nodeLabels.map(normalizeName)
+    val normalizedEdgeLabels = edgeLabels.map(normalizeName)
 
     var nodeCount = 0L
     var edgeCount = 0L
 
     for (subdir <- subdirs) {
       val folderName = subdir.getFileName.toString.trim
+      val folderNorm = normalizeName(folderName)
       val count = countFolderContents(spark, subdir)
 
-      if (nodeLabels.contains(folderName)) {
+      if (normalizedNodeLabels.contains(folderNorm)) {
         nodeCount += count
-      } else if (edgeLabels.contains(folderName)) {
+      } else if (normalizedEdgeLabels.contains(folderNorm)) {
         edgeCount += count
       } else {
-        println(s"[WARN] Skipping unknown folder in shiner_output: $folderName")
+        println(s"[WARN] Skipping unknown folder in SHINER output: ${subdir.toString}")
       }
     }
 
     GraphCounts(nodeCount = nodeCount, edgeCount = edgeCount)
   }
 
-  def resolveAfterCountsFromShinerOutput(
+  /**
+    * Whole dataset mode:
+    * Reads label folders directly under shiner_output.
+    */
+  def countShinerOutputWholeByLabels(
+      spark: SparkSession,
+      shinerOutputDir: String,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String]
+  ): GraphCounts = {
+    val labelRoot = resolveLabelRoot(
+      shinerOutputDir = shinerOutputDir,
+      nodeLabels = nodeLabels,
+      edgeLabels = edgeLabels,
+      partitionId = None
+    )
+
+    countLabelFoldersDirectly(
+      spark = spark,
+      labelRootDir = labelRoot,
+      nodeLabels = nodeLabels,
+      edgeLabels = edgeLabels
+    )
+  }
+
+  /**
+    * Per partition mode:
+    * Reads label folders from the correct partition under shiner_output,
+    * without copying anything.
+    *
+    * This supports both:
+    * - passing parent shiner_output that contains partition subdirs
+    * - passing an already partition-specific shiner_output dir
+    */
+  def countShinerOutputPartitionByLabels(
+      spark: SparkSession,
+      shinerOutputDir: String,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String],
+      partitionId: Int
+  ): GraphCounts = {
+    val labelRoot = resolveLabelRoot(
+      shinerOutputDir = shinerOutputDir,
+      nodeLabels = nodeLabels,
+      edgeLabels = edgeLabels,
+      partitionId = Some(partitionId)
+    )
+
+    countLabelFoldersDirectly(
+      spark = spark,
+      labelRootDir = labelRoot,
+      nodeLabels = nodeLabels,
+      edgeLabels = edgeLabels
+    )
+  }
+
+  def resolveAfterCountsFromShinerOutputWhole(
       spark: SparkSession,
       shinerOutputDir: String,
       nodeLabels: Set[String],
@@ -209,7 +396,7 @@ object ReasoningMetrics {
       )
     }
 
-    val counts = countShinerOutputByLabels(
+    val counts = countShinerOutputWholeByLabels(
       spark = spark,
       shinerOutputDir = shinerOutputDir,
       nodeLabels = nodeLabels,
@@ -221,6 +408,69 @@ object ReasoningMetrics {
       closureComputed = true,
       closureSource = s"shiner_output:$shinerOutputDir"
     )
+  }
+
+  def resolveAfterCountsFromShinerOutputPartition(
+      spark: SparkSession,
+      shinerOutputDir: String,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String],
+      partitionId: Int
+  ): AfterCountsResult = {
+
+    val root = Paths.get(shinerOutputDir)
+    if (!Files.exists(root) || !Files.isDirectory(root)) {
+      return AfterCountsResult(
+        after = GraphCounts(0L, 0L),
+        closureComputed = false,
+        closureSource = s"missing:$shinerOutputDir"
+      )
+    }
+
+    val counts = countShinerOutputPartitionByLabels(
+      spark = spark,
+      shinerOutputDir = shinerOutputDir,
+      nodeLabels = nodeLabels,
+      edgeLabels = edgeLabels,
+      partitionId = partitionId
+    )
+
+    AfterCountsResult(
+      after = counts,
+      closureComputed = true,
+      closureSource = s"shiner_output:$shinerOutputDir:partition=$partitionId"
+    )
+  }
+
+  /**
+    * Backward-compatible generic method.
+    * - if partitionId = None  => whole dataset mode
+    * - if partitionId = Some  => per partition mode
+    */
+  def resolveAfterCountsFromShinerOutput(
+      spark: SparkSession,
+      shinerOutputDir: String,
+      nodeLabels: Set[String],
+      edgeLabels: Set[String],
+      partitionId: Option[Int] = None
+  ): AfterCountsResult = {
+    partitionId match {
+      case Some(pid) =>
+        resolveAfterCountsFromShinerOutputPartition(
+          spark = spark,
+          shinerOutputDir = shinerOutputDir,
+          nodeLabels = nodeLabels,
+          edgeLabels = edgeLabels,
+          partitionId = pid
+        )
+      case None =>
+        resolveAfterCountsFromShinerOutputWhole(
+          spark = spark,
+          shinerOutputDir = shinerOutputDir,
+          nodeLabels = nodeLabels,
+          edgeLabels = edgeLabels
+        )
+    }
   }
 
   def computeRunMetrics(
@@ -259,37 +509,9 @@ object ReasoningMetrics {
       reasoningExitCode = exitCode,
       closureComputed = closureComputed,
       closureSource = closureSource,
-      timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+      timestamp = LocalDateTime.now().format(TsFmt)
     )
   }
-
-
-
-
-  case class ComparisonMetrics(
-    wholeMode: String,
-    partitionMode: String,
-
-    wholeRuntimeSeconds: Double,
-    partitionTotalRuntimeSeconds: Double,
-    runtimeDifferenceSeconds: Double,
-    runtimeRatio: Double,
-
-    wholeNewNodes: Long,
-    partitionTotalNewNodes: Long,
-    nodeClosureLoss: Long,
-    nodeClosureRetentionPercent: Double,
-
-    wholeNewEdges: Long,
-    partitionTotalNewEdges: Long,
-    edgeClosureLoss: Long,
-    edgeClosureRetentionPercent: Double,
-
-    wholeClosureComputed: Boolean,
-    partitionClosureComputed: Boolean,
-
-    timestamp: String
-  )
 
   def buildComparisonMetrics(
       whole: RunMetrics,
@@ -340,7 +562,7 @@ object ReasoningMetrics {
       wholeClosureComputed = whole.closureComputed,
       partitionClosureComputed = partitionTotal.closureComputed,
 
-      timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+      timestamp = LocalDateTime.now().format(TsFmt)
     )
   }
 
@@ -348,98 +570,93 @@ object ReasoningMetrics {
       cmp: ComparisonMetrics,
       outputFile: String
   ): Unit = {
-      val parent = Paths.get(outputFile).getParent
-      if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
+    val parent = Paths.get(outputFile).getParent
+    if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
 
-      val json =
-        s"""{
-          |  "wholeMode": "${cmp.wholeMode}",
-          |  "partitionMode": "${cmp.partitionMode}",
-          |  "wholeRuntimeSeconds": ${"%.3f".format(cmp.wholeRuntimeSeconds)},
-          |  "partitionTotalRuntimeSeconds": ${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},
-          |  "runtimeDifferenceSeconds": ${"%.3f".format(cmp.runtimeDifferenceSeconds)},
-          |  "runtimeRatio": ${"%.4f".format(cmp.runtimeRatio)},
-          |  "wholeNewNodes": ${cmp.wholeNewNodes},
-          |  "partitionTotalNewNodes": ${cmp.partitionTotalNewNodes},
-          |  "nodeClosureLoss": ${cmp.nodeClosureLoss},
-          |  "nodeClosureRetentionPercent": ${"%.4f".format(cmp.nodeClosureRetentionPercent)},
-          |  "wholeNewEdges": ${cmp.wholeNewEdges},
-          |  "partitionTotalNewEdges": ${cmp.partitionTotalNewEdges},
-          |  "edgeClosureLoss": ${cmp.edgeClosureLoss},
-          |  "edgeClosureRetentionPercent": ${"%.4f".format(cmp.edgeClosureRetentionPercent)},
-          |  "wholeClosureComputed": ${cmp.wholeClosureComputed},
-          |  "partitionClosureComputed": ${cmp.partitionClosureComputed},
-          |  "timestamp": "${cmp.timestamp}"
-          |}
-          |""".stripMargin
+    val json =
+      s"""{
+         |  "wholeMode": "${cmp.wholeMode}",
+         |  "partitionMode": "${cmp.partitionMode}",
+         |  "wholeRuntimeSeconds": ${"%.3f".format(cmp.wholeRuntimeSeconds)},
+         |  "partitionTotalRuntimeSeconds": ${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},
+         |  "runtimeDifferenceSeconds": ${"%.3f".format(cmp.runtimeDifferenceSeconds)},
+         |  "runtimeRatio": ${"%.4f".format(cmp.runtimeRatio)},
+         |  "wholeNewNodes": ${cmp.wholeNewNodes},
+         |  "partitionTotalNewNodes": ${cmp.partitionTotalNewNodes},
+         |  "nodeClosureLoss": ${cmp.nodeClosureLoss},
+         |  "nodeClosureRetentionPercent": ${"%.4f".format(cmp.nodeClosureRetentionPercent)},
+         |  "wholeNewEdges": ${cmp.wholeNewEdges},
+         |  "partitionTotalNewEdges": ${cmp.partitionTotalNewEdges},
+         |  "edgeClosureLoss": ${cmp.edgeClosureLoss},
+         |  "edgeClosureRetentionPercent": ${"%.4f".format(cmp.edgeClosureRetentionPercent)},
+         |  "wholeClosureComputed": ${cmp.wholeClosureComputed},
+         |  "partitionClosureComputed": ${cmp.partitionClosureComputed},
+         |  "timestamp": "${cmp.timestamp}"
+         |}
+         |""".stripMargin
 
+    Files.write(
+      Paths.get(outputFile),
+      json.getBytes(StandardCharsets.UTF_8),
+      StandardOpenOption.CREATE,
+      StandardOpenOption.TRUNCATE_EXISTING,
+      StandardOpenOption.WRITE
+    )
+  }
+
+  def writeComparisonRowCsv(
+      cmp: ComparisonMetrics,
+      outputFile: String
+  ): Unit = {
+    val parent = Paths.get(outputFile).getParent
+    if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
+
+    val header =
+      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
+
+    val row =
+      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
+
+    Files.write(
+      Paths.get(outputFile),
+      (header + row).getBytes(StandardCharsets.UTF_8),
+      StandardOpenOption.CREATE,
+      StandardOpenOption.TRUNCATE_EXISTING,
+      StandardOpenOption.WRITE
+    )
+  }
+
+  def appendComparisonCsv(
+      cmp: ComparisonMetrics,
+      csvFile: String
+  ): Unit = {
+    val parent = Paths.get(csvFile).getParent
+    if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
+
+    val header =
+      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
+
+    val row =
+      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
+
+    val path = Paths.get(csvFile)
+    val existsAlready = Files.exists(path)
+
+    if (!existsAlready) {
       Files.write(
-        Paths.get(outputFile),
-        json.getBytes("UTF-8"),
+        path,
+        (header + row).getBytes(StandardCharsets.UTF_8),
         StandardOpenOption.CREATE,
-        StandardOpenOption.TRUNCATE_EXISTING,
         StandardOpenOption.WRITE
       )
-    }
-
-    def writeComparisonRowCsv(
-        cmp: ComparisonMetrics,
-        outputFile: String
-    ): Unit = {
-      val parent = Paths.get(outputFile).getParent
-      if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
-
-      val header =
-        "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
-
-      val row =
-        s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
-
+    } else {
       Files.write(
-        Paths.get(outputFile),
-        (header + row).getBytes("UTF-8"),
-        StandardOpenOption.CREATE,
-        StandardOpenOption.TRUNCATE_EXISTING,
-        StandardOpenOption.WRITE
-      )
-    }
-
-    def appendComparisonCsv(
-        cmp: ComparisonMetrics,
-        csvFile: String
-    ): Unit = {
-      val parent = Paths.get(csvFile).getParent
-      if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
-
-      val header =
-        "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
-
-      val row =
-        s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
-
-      val path = Paths.get(csvFile)
-      val existsAlready = Files.exists(path)
-
-      if (!existsAlready) {
-        Files.write(
-          path,
-          (header + row).getBytes("UTF-8"),
-          StandardOpenOption.CREATE,
-          StandardOpenOption.WRITE
-        )
-      } else {
-        Files.write(
-          path,
-          row.getBytes("UTF-8"),
-          StandardOpenOption.APPEND
+        path,
+        row.getBytes(StandardCharsets.UTF_8),
+        StandardOpenOption.APPEND
       )
     }
   }
-
-
-
-
-
 
   def writeMetricsJson(metrics: RunMetrics, outputFile: String): Unit = {
     val parent = Paths.get(outputFile).getParent
@@ -466,7 +683,7 @@ object ReasoningMetrics {
 
     Files.write(
       Paths.get(outputFile),
-      json.getBytes("UTF-8"),
+      json.getBytes(StandardCharsets.UTF_8),
       StandardOpenOption.CREATE,
       StandardOpenOption.TRUNCATE_EXISTING,
       StandardOpenOption.WRITE
@@ -485,16 +702,47 @@ object ReasoningMetrics {
 
     Files.write(
       Paths.get(outputFile),
-      (header + row).getBytes("UTF-8"),
+      (header + row).getBytes(StandardCharsets.UTF_8),
       StandardOpenOption.CREATE,
       StandardOpenOption.TRUNCATE_EXISTING,
       StandardOpenOption.WRITE
     )
   }
 
+  def appendMetricsCsv(metrics: RunMetrics, csvFile: String): Unit = {
+    val parent = Paths.get(csvFile).getParent
+    if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
+
+    val header =
+      "timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource\n"
+
+    val row =
+      s"${metrics.timestamp},${metrics.mode},${"%.3f".format(metrics.runtimeSeconds)},${metrics.inputNodes},${metrics.inputEdges},${metrics.outputNodes},${metrics.outputEdges},${metrics.newNodes},${metrics.newEdges},${"%.4f".format(metrics.nodeGrowthPercent)},${"%.4f".format(metrics.edgeGrowthPercent)},${metrics.reasoningExitCode},${metrics.closureComputed},${metrics.closureSource}\n"
+
+    val path = Paths.get(csvFile)
+    val existsAlready = Files.exists(path)
+
+    if (!existsAlready) {
+      Files.write(
+        path,
+        (header + row).getBytes(StandardCharsets.UTF_8),
+        StandardOpenOption.CREATE,
+        StandardOpenOption.WRITE
+      )
+    } else {
+      Files.write(
+        path,
+        row.getBytes(StandardCharsets.UTF_8),
+        StandardOpenOption.APPEND
+      )
+    }
+  }
 
   def parseRunMetricsJson(jsonPath: String): RunMetrics = {
-    val text = scala.io.Source.fromFile(jsonPath).mkString
+    val source = scala.io.Source.fromFile(jsonPath)
+    val text =
+      try source.mkString
+      finally source.close()
 
     def extractString(key: String): String = {
       val pattern = ("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").r
@@ -539,42 +787,16 @@ object ReasoningMetrics {
   }
 
   def latestMetricsJsonUnder(dir: String): Option[String] = {
-      val root = Paths.get(dir)
-      if (!Files.exists(root) || !Files.isDirectory(root)) return None
+    val root = Paths.get(dir)
+    if (!Files.exists(root) || !Files.isDirectory(root)) return None
 
-      val files = Files.walk(root).iterator().asScala
-        .filter(Files.isRegularFile(_))
-        .map(_.toString)
-        .filter(path => path.endsWith("/metrics.json") || path.endsWith("\\metrics.json"))
-        .toSeq
+    val files = Files.walk(root).iterator().asScala
+      .filter(Files.isRegularFile(_))
+      .map(_.toString)
+      .filter(path => path.endsWith("/metrics.json") || path.endsWith("\\metrics.json"))
+      .toSeq
 
-      if (files.isEmpty) None
-      else Some(files.max)
-  }
-
-
-
-
-  def appendMetricsCsv(metrics: RunMetrics, csvFile: String): Unit = {
-    val parent = Paths.get(csvFile).getParent
-    if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
-
-    val header =
-      "timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource\n"
-
-    val row =
-      s"${metrics.timestamp},${metrics.mode},${"%.3f".format(metrics.runtimeSeconds)},${metrics.inputNodes},${metrics.inputEdges},${metrics.outputNodes},${metrics.outputEdges},${metrics.newNodes},${metrics.newEdges},${"%.4f".format(metrics.nodeGrowthPercent)},${"%.4f".format(metrics.edgeGrowthPercent)},${metrics.reasoningExitCode},${metrics.closureComputed},${metrics.closureSource}\n"
-
-    val path = Paths.get(csvFile)
-    val existsAlready = Files.exists(path)
-
-    if (!existsAlready) {
-      Files.write(path, (header + row).getBytes("UTF-8"),
-        StandardOpenOption.CREATE, StandardOpenOption.WRITE)
-    } else {
-      Files.write(path, row.getBytes("UTF-8"),
-        StandardOpenOption.APPEND)
-    }
+    if (files.isEmpty) None else Some(files.max)
   }
 
   def writeRunInfoJson(
@@ -606,7 +828,7 @@ object ReasoningMetrics {
 
     Files.write(
       Paths.get(outputFile),
-      json.getBytes("UTF-8"),
+      json.getBytes(StandardCharsets.UTF_8),
       StandardOpenOption.CREATE,
       StandardOpenOption.TRUNCATE_EXISTING,
       StandardOpenOption.WRITE

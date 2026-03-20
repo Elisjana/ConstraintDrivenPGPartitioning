@@ -169,7 +169,8 @@ object Main {
           val wholeDir = s"$runRoot/whole"
           ensureDir(wholeDir)
 
-          val actualRunOutDir = s"$baseOutDir"
+          // SHINER writes to the normal output area, not inside experiments
+          val actualRunOutDir = baseOutDir
           val shinerOutputDir = s"$baseOutDir/whole_graph/shiner_output"
 
           val before = ReasoningMetrics.countWholeInputGraph(
@@ -190,7 +191,8 @@ object Main {
             spark = spark,
             shinerOutputDir = shinerOutputDir,
             nodeLabels = nodeLabels,
-            edgeLabels = edgeLabels
+            edgeLabels = edgeLabels,
+            partitionId = None
           )
 
           val metrics = ReasoningMetrics.computeRunMetrics(
@@ -221,104 +223,106 @@ object Main {
           tryWriteComparison(runRoot, experimentsRoot)
 
         case "per_partition" =>
-            val maxPartRow = spark.read.parquet(nodesInputPath)
-              .select(max(col(nodePartCol)))
-              .collect()
+          val maxPartRow = spark.read.parquet(nodesInputPath)
+            .select(max(col(nodePartCol)))
+            .collect()
 
-            val maxPartition =
-              if (maxPartRow.head.get(0) != null) maxPartRow.head.getInt(0) else 0
+          val maxPartition =
+            if (maxPartRow.head.get(0) != null) maxPartRow.head.getInt(0) else 0
 
-            var totalRuntimeSeconds = 0.0
-            var totalBeforeNodes    = 0L
-            var totalBeforeEdges    = 0L
-            var totalAfterNodes     = 0L
-            var totalAfterEdges     = 0L
-            var allClosureComputed  = true
+          var totalRuntimeSeconds = 0.0
+          var totalBeforeNodes    = 0L
+          var totalBeforeEdges    = 0L
+          var totalAfterNodes     = 0L
+          var totalAfterEdges     = 0L
+          var allClosureComputed  = true
 
-            val partitionRoot = s"$runRoot/partition"
-            val totalRoot     = s"$partitionRoot/total"
+          val partitionRoot = s"$runRoot/partition"
+          val totalRoot     = s"$partitionRoot/total"
 
-            ensureDir(partitionRoot)
-            ensureDir(totalRoot)
+          ensureDir(partitionRoot)
+          ensureDir(totalRoot)
 
-            for (p <- 0 to maxPartition) {
+          for (p <- 0 to maxPartition) {
 
-              // Real Shiner output stays in the normal location only
-              val actualRunOutDir = s"$baseOutDir"
-              val shinerOutputDir = s"$baseOutDir/part=$p/shiner_output"
+            // SHINER writes to the normal output area, not inside experiments
+            val actualRunOutDir = baseOutDir
 
-              val before = ReasoningMetrics.countPartitionInputGraph(
-                spark = spark,
-                nodesPath = nodesInputPath,
-                edgesPath = edgesInputPath,
-                nodePartitionCol = nodePartCol,
-                srcPartitionCol = srcPartCol,
-                dstPartitionCol = dstPartCol,
-                partitionId = p
-              )
+            // real output for this partition
+            val shinerOutputDir = s"$baseOutDir/part=$p/shiner_output"
 
-              val startNs = System.nanoTime()
+            val before = ReasoningMetrics.countPartitionInputGraph(
+              spark = spark,
+              nodesPath = nodesInputPath,
+              edgesPath = edgesInputPath,
+              nodePartitionCol = nodePartCol,
+              srcPartitionCol = srcPartCol,
+              dstPartitionCol = dstPartCol,
+              partitionId = p
+            )
 
-              val cfg = getCfg("per_partition", p, actualRunOutDir)
-              ShinerRunner.run(spark, cfg)
+            val startNs = System.nanoTime()
 
-              val endNs = System.nanoTime()
-              val runtimeSeconds = (endNs - startNs).toDouble / 1e9
+            val cfg = getCfg("per_partition", p, actualRunOutDir)
+            ShinerRunner.run(spark, cfg)
 
-              val afterResult = ReasoningMetrics.resolveAfterCountsFromShinerOutput(
-                spark = spark,
-                shinerOutputDir = shinerOutputDir,
-                nodeLabels = nodeLabels,
-                edgeLabels = edgeLabels
-              )
+            val endNs = System.nanoTime()
+            val runtimeSeconds = (endNs - startNs).toDouble / 1e9
 
-              val metrics = ReasoningMetrics.computeRunMetrics(
-                mode = s"per_partition:$p",
-                runtimeSeconds = runtimeSeconds,
-                before = before,
-                after = afterResult.after,
-                exitCode = 0,
-                closureComputed = afterResult.closureComputed,
-                closureSource = afterResult.closureSource
-              )
+            val afterResult = ReasoningMetrics.resolveAfterCountsFromShinerOutput(
+              spark = spark,
+              shinerOutputDir = shinerOutputDir,
+              nodeLabels = nodeLabels,
+              edgeLabels = edgeLabels,
+              partitionId = Some(p)
+            )
 
-              // keep only global summary row, no experiments/partition/parts/part_p folders
-              ReasoningMetrics.appendMetricsCsv(metrics, s"$experimentsRoot/metrics_summary.csv")
-
-              totalRuntimeSeconds += runtimeSeconds
-              totalBeforeNodes += before.nodeCount
-              totalBeforeEdges += before.edgeCount
-              totalAfterNodes += (if (afterResult.closureComputed) afterResult.after.nodeCount else before.nodeCount)
-              totalAfterEdges += (if (afterResult.closureComputed) afterResult.after.edgeCount else before.edgeCount)
-              allClosureComputed = allClosureComputed && afterResult.closureComputed
-            }
-
-            val totalMetrics = ReasoningMetrics.computeRunMetrics(
-              mode = "per_partition_total",
-              runtimeSeconds = totalRuntimeSeconds,
-              before = ReasoningMetrics.GraphCounts(totalBeforeNodes, totalBeforeEdges),
-              after = ReasoningMetrics.GraphCounts(totalAfterNodes, totalAfterEdges),
+            val metrics = ReasoningMetrics.computeRunMetrics(
+              mode = s"per_partition:$p",
+              runtimeSeconds = runtimeSeconds,
+              before = before,
+              after = afterResult.after,
               exitCode = 0,
-              closureComputed = allClosureComputed,
-              closureSource = if (allClosureComputed) "aggregated_partition_runs" else "not_fully_available"
+              closureComputed = afterResult.closureComputed,
+              closureSource = afterResult.closureSource
             )
 
-            ReasoningMetrics.writeMetricsJson(totalMetrics, s"$totalRoot/metrics.json")
-            ReasoningMetrics.writeMetricsRowCsv(totalMetrics, s"$totalRoot/metrics_row.csv")
-            ReasoningMetrics.writeRunInfoJson(
-              outputFile = s"$totalRoot/run_info.json",
-              mode = "per_partition_total",
-              partitionId = None,
-              runId = runId,
-              experimentDir = totalRoot,
-              nodesInputPath = nodesInputPath,
-              edgesInputPath = edgesInputPath,
-              shinerOutputDir = s"$baseOutDir/part=*"
-            )
+            ReasoningMetrics.appendMetricsCsv(metrics, s"$experimentsRoot/metrics_summary.csv")
 
-            ReasoningMetrics.appendMetricsCsv(totalMetrics, s"$experimentsRoot/metrics_summary.csv")
+            totalRuntimeSeconds += runtimeSeconds
+            totalBeforeNodes += before.nodeCount
+            totalBeforeEdges += before.edgeCount
+            totalAfterNodes += (if (afterResult.closureComputed) afterResult.after.nodeCount else before.nodeCount)
+            totalAfterEdges += (if (afterResult.closureComputed) afterResult.after.edgeCount else before.edgeCount)
+            allClosureComputed = allClosureComputed && afterResult.closureComputed
+          }
 
-            tryWriteComparison(runRoot, experimentsRoot)
+          val totalMetrics = ReasoningMetrics.computeRunMetrics(
+            mode = "per_partition_total",
+            runtimeSeconds = totalRuntimeSeconds,
+            before = ReasoningMetrics.GraphCounts(totalBeforeNodes, totalBeforeEdges),
+            after = ReasoningMetrics.GraphCounts(totalAfterNodes, totalAfterEdges),
+            exitCode = 0,
+            closureComputed = allClosureComputed,
+            closureSource = if (allClosureComputed) "aggregated_partition_runs" else "not_fully_available"
+          )
+
+          ReasoningMetrics.writeMetricsJson(totalMetrics, s"$totalRoot/metrics.json")
+          ReasoningMetrics.writeMetricsRowCsv(totalMetrics, s"$totalRoot/metrics_row.csv")
+          ReasoningMetrics.writeRunInfoJson(
+            outputFile = s"$totalRoot/run_info.json",
+            mode = "per_partition_total",
+            partitionId = None,
+            runId = runId,
+            experimentDir = totalRoot,
+            nodesInputPath = nodesInputPath,
+            edgesInputPath = edgesInputPath,
+            shinerOutputDir = s"$baseOutDir/part=*"
+          )
+
+          ReasoningMetrics.appendMetricsCsv(totalMetrics, s"$experimentsRoot/metrics_summary.csv")
+
+          tryWriteComparison(runRoot, experimentsRoot)
 
         case other =>
           throw new RuntimeException(s"Unknown mode: $other")

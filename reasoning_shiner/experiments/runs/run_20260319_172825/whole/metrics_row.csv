@@ -1,2 +1,0 @@
-timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource
-2026-03-19 17:30:10,whole_dataset,99.802,796,1515,1073,1784,277,269,34.7990,17.7558,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/whole_graph/shiner_output
