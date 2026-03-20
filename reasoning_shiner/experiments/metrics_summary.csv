@@ -1,0 +1,7 @@
+timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource
+2026-03-20 10:57:22,whole_dataset,99.216,796,1515,1073,1784,277,269,34.7990,17.7558,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/whole_graph/shiner_output
+2026-03-20 10:59:14,per_partition:0,17.079,0,0,0,0,0,0,0.0000,0.0000,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output:partition=0
+2026-03-20 11:00:36,per_partition:1,81.689,456,454,742,741,286,287,62.7193,63.2159,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=1/shiner_output:partition=1
+2026-03-20 11:00:53,per_partition:2,15.437,0,0,0,0,0,0,0.0000,0.0000,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=2/shiner_output:partition=2
+2026-03-20 11:01:42,per_partition:3,48.935,340,1061,340,1043,0,-18,0.0000,-1.6965,0,true,shiner_output:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=3/shiner_output:partition=3
+2026-03-20 11:01:42,per_partition_total,163.140,796,1515,1082,1784,286,269,35.9296,17.7558,0,true,aggregated_partition_runs

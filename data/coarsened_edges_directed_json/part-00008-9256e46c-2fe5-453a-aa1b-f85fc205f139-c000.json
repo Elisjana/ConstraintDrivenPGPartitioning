@@ -1,0 +1,8 @@
+{"srcSid":"gM:71326e60","dstSid":"gM:8a079cd5","rel_Type":"HAS_TYPE","weight":1}
+{"srcSid":"gM:2be400a8","dstSid":"gM:38c90337","rel_Type":"REPLY_OF","weight":5}
+{"srcSid":"gM:2be400a8","dstSid":"gM:4705c917","rel_Type":"IS_LOCATED_IN","weight":70}
+{"srcSid":"gM:f7fef3d2","dstSid":"gM:f12ec4fb","rel_Type":"HAS_MEMBER","weight":6}
+{"srcSid":"gM:4705c917","dstSid":"gM:c2af88c8","rel_Type":"HAS_MEMBER","weight":13}
+{"srcSid":"gM:0b8ec400","dstSid":"gM:e5fefa2d","rel_Type":"HAS_MODERATOR","weight":1}
+{"srcSid":"gM:ffb7a5b6","dstSid":"gM:ad8a4064","rel_Type":"IS_LOCATED_IN","weight":19}
+{"srcSid":"gM:060ffab3","dstSid":"gM:ad8a4064","rel_Type":"WORKS_AT","weight":1}

@@ -1,0 +1,6 @@
+{"srcSid":"gM:ad8a4064","dstSid":"gM:2be400a8","rel_Type":"WORKS_AT","weight":6}
+{"srcSid":"gM:4765da23","dstSid":"gM:38c90337","rel_Type":"IS_LOCATED_IN","weight":517}
+{"srcSid":"gM:f9ed151e","dstSid":"gM:38c90337","rel_Type":"IS_LOCATED_IN","weight":348}
+{"srcSid":"gM:4765da23","dstSid":"gM:ad8a4064","rel_Type":"HAS_TAG","weight":9}
+{"srcSid":"gM:f7fef3d2","dstSid":"gM:ad8a4064","rel_Type":"HAS_MEMBER","weight":8}
+{"srcSid":"gM:8a079cd5","dstSid":"gM:e3125b48","rel_Type":"HAS_MEMBER","weight":1}

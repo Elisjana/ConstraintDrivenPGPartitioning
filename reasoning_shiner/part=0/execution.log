@@ -1,0 +1,1618 @@
+Log deactivated
+Using Spark's default log4j profile: org/apache/spark/log4j-defaults.properties
+Sim Catalyst SQL Parser!!!
+runconfig.json
+
+Options ER-RUNNER:
+\h Help.
+\c Save Graph   (\c graph name,path)
+\a Set default graph (graph name)
+ ; Execute a query.     (ex. CONSTRUCT (x) MATCH (x);)
+\l Graphs in database.
+\d Graph information. (\d graph)
+\g Load GGDs (\g path-to-config-file)
+\e Run GGD Component
+\f Load Database (\f path-to-folder)
+\j Load graph (\j path-to-graph-folder)
+\v Log.
+\q Quit.
+      
+g-core=>: Graph name:graph_part_0
+g-core=>: Load ggds
+Read GGDs!!
+Number of GGDs:2
+GGDs from config.json loaded into module
+g-core=>: Run ER components
+Print children
++ Select
+| + ExpAsVar
+| | + Mul
+| | | + Parameter
+| | | | + None
+| | | + Parameter
+| | | | + None
+| | + None
+
+()
+Extract cond match clause
++ FullGraphPatternCondition
+| + FullGraphPattern
+| | + BasicGraphPatternLocation
+| | | + BasicGraphPattern
+| | | | + Vertex
+| | | | | + Some
+| | | | | | + VarDef
+| | | | | | | + SpoofaxLeaf [n0]
+| | | | | + ObjectMatchPattern
+| | | | | | + Some
+| | | | | | | + ConjunctLabels
+| | | | | | | | + DisjunctLabels
+| | | | | | | | | + String
+| | | | | | | | | | + SpoofaxLeaf [Forum]
+| | | | | | + None
+| | | | + EdgeVertexMatchPattern
+| | | | | + OutConn
+| | | | | | + Some
+| | | | | | | + Edge
+| | | | | | | | + EdgeMatchPattern
+| | | | | | | | | + Some
+| | | | | | | | | | + VarDef
+| | | | | | | | | | | + SpoofaxLeaf [A]
+| | | | | | | | | + ObjectMatchPattern
+| | | | | | | | | | + Some
+| | | | | | | | | | | + ConjunctLabels
+| | | | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | | | + String
+| | | | | | | | | | | | | | + SpoofaxLeaf [HAS_MODERATOR]
+| | | | | | | | | | + None
+| | | | | + Vertex
+| | | | | | + Some
+| | | | | | | + VarDef
+| | | | | | | | + SpoofaxLeaf [n1]
+| | | | | | + ObjectMatchPattern
+| | | | | | | + Some
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + String
+| | | | | | | | | | | + SpoofaxLeaf [Person]
+| | | | | | | + None
+| | | + None
+| | + BasicGraphPatternLocation
+| | | + BasicGraphPattern
+| | | | + Vertex
+| | | | | + Some
+| | | | | | + VarDef
+| | | | | | | + SpoofaxLeaf [n1]
+| | | | | + ObjectMatchPattern
+| | | | | | + Some
+| | | | | | | + ConjunctLabels
+| | | | | | | | + DisjunctLabels
+| | | | | | | | | + String
+| | | | | | | | | | + SpoofaxLeaf [Person]
+| | | | | | + None
+| | | | + EdgeVertexMatchPattern
+| | | | | + OutConn
+| | | | | | + Some
+| | | | | | | + Edge
+| | | | | | | | + EdgeMatchPattern
+| | | | | | | | | + Some
+| | | | | | | | | | + VarDef
+| | | | | | | | | | | + SpoofaxLeaf [B]
+| | | | | | | | | + ObjectMatchPattern
+| | | | | | | | | | + Some
+| | | | | | | | | | | + ConjunctLabels
+| | | | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | | | + String
+| | | | | | | | | | | | | | + SpoofaxLeaf [WORK_AT]
+| | | | | | | | | | + None
+| | | | | + Vertex
+| | | | | | + Some
+| | | | | | | + VarDef
+| | | | | | | | + SpoofaxLeaf [n2]
+| | | | | | + ObjectMatchPattern
+| | | | | | | + Some
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + String
+| | | | | | | | | | | + SpoofaxLeaf [Organisation]
+| | | | | | | + None
+| | | + Some
+| | | | + Location
+| | | | | + SpoofaxLeaf [graph_part_0]
+| + None
+
+OPTIONAL MATCHESNone
+26/03/20 10:59:05 INFO SpoofaxParser: 
++ SelectQuery
+| + SelectClause
+| + MatchClause
+| | + CondMatchClause
+| | | + SimpleMatchClause
+| | | | + GraphPattern
+| | | | | + Edge
+| | | | | | + Reference [A]
+| | | | | | + Vertex
+| | | | | | | + Reference [n0]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Forum
+| | | | | | | | | | | | + StringLiteral [Forum, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + Vertex
+| | | | | | | + Reference [n1]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Person
+| | | | | | | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + OutConn$
+| | | | | | + ObjectPattern
+| | | | | | | + ConjunctLabels
+| | | | | | | | + And
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + HAS_MODERATOR
+| | | | | | | | | | | + StringLiteral [HAS_MODERATOR, GcoreString$]
+| | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | + True$ [true, GcoreBoolean$]
+| | | | + DefaultGraph$
+| | | + SimpleMatchClause
+| | | | + GraphPattern
+| | | | | + Edge
+| | | | | | + Reference [B]
+| | | | | | + Vertex
+| | | | | | | + Reference [n1]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Person
+| | | | | | | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + Vertex
+| | | | | | | + Reference [n2]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Organisation
+| | | | | | | | | | | | + StringLiteral [Organisation, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + OutConn$
+| | | | | | + ObjectPattern
+| | | | | | | + ConjunctLabels
+| | | | | | | | + And
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + WORK_AT
+| | | | | | | | | | | + StringLiteral [WORK_AT, GcoreString$]
+| | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | + True$ [true, GcoreBoolean$]
+| | | | + NamedGraph [graph_part_0]
+| | | + True$ [true, GcoreBoolean$]
+
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:06 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+DEBUG: Total rules in dictionary: 2
+DEBUG: Dictionary Key: SimpleMatchRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}] [graph = DefaultGraph$] -> Value: Set(EdgeOrPathTuple(HAS_MODERATOR,Comment,Person))
+DEBUG: Dictionary Key: SimpleMatchRelation [bindingSet = {Reference [B], Reference [n1], Reference [n2]}] [graph = NamedGraph [graph_part_0]] -> Value: Set(EdgeOrPathTuple(WORK_AT,Person,Organisation))
+DEBUG: Processing Edge Match: None
+DEBUG: Processing Edge Match: None
+26/03/20 10:59:06 INFO AlgebraRewriter: 
++ TableBuild
+| + Select [bindingSet = {Reference [n1], Reference [n2], Reference [n0], Reference [B], Reference [A]}]
+| | + InnerJoin [bindingSet = {Reference [n1], Reference [n2], Reference [n0], Reference [B], Reference [A]}]
+| | | + SimpleMatchRelation [bindingSet = {Reference [B], Reference [n1], Reference [n2]}] [graph = NamedGraph [graph_part_0]]
+| | | | + EdgeRelation [bindingSet = {Reference [B], Reference [n1], Reference [n2]}]
+| | | | | + Reference [B]
+| | | | | + Relation [bindingSet = {}]
+| | | | | | + WORK_AT
+| | | | | | | + StringLiteral [WORK_AT, GcoreString$]
+| | | | | + True$ [true, GcoreBoolean$]
+| | | | | + VertexRelation [bindingSet = {Reference [n1]}]
+| | | | | | + Reference [n1]
+| | | | | | + Relation [bindingSet = {}]
+| | | | | | | + Person
+| | | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | | + True$ [true, GcoreBoolean$]
+| | | | | + VertexRelation [bindingSet = {Reference [n2]}]
+| | | | | | + Reference [n2]
+| | | | | | + Relation [bindingSet = {}]
+| | | | | | | + Organisation
+| | | | | | | | + StringLiteral [Organisation, GcoreString$]
+| | | | | | + True$ [true, GcoreBoolean$]
+| | | + SimpleMatchRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}] [graph = DefaultGraph$]
+| | | | + EdgeRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}]
+| | | | | + Reference [A]
+| | | | | + Relation [bindingSet = {}]
+| | | | | | + HAS_MODERATOR
+| | | | | | | + StringLiteral [HAS_MODERATOR, GcoreString$]
+| | | | | + True$ [true, GcoreBoolean$]
+| | | | | + VertexRelation [bindingSet = {Reference [n0]}]
+| | | | | | + Reference [n0]
+| | | | | | + Relation [bindingSet = {}]
+| | | | | | | + Comment
+| | | | | | | | + StringLiteral [Comment, GcoreString$]
+| | | | | | + True$ [true, GcoreBoolean$]
+| | | | | + VertexRelation [bindingSet = {Reference [n1]}]
+| | | | | | + Reference [n1]
+| | | | | | + Relation [bindingSet = {}]
+| | | | | | | + Person
+| | | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | | + True$ [true, GcoreBoolean$]
+| | + True$ [true, GcoreBoolean$]
+| + SelectClause
+
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO SqlPlanner: 
+Solving
++ Select
+| + InnerJoin
+| | + EdgeScan
+| | | + Reference [B]
+| | | + Reference [n1]
+| | | + Reference [n2]
+| | | + WORK_AT
+| | | | + StringLiteral [WORK_AT, GcoreString$]
+| | | + Person
+| | | | + StringLiteral [Person, GcoreString$]
+| | | + Organisation
+| | | | + StringLiteral [Organisation, GcoreString$]
+| | | + True$ [true, GcoreBoolean$]
+| | | + True$ [true, GcoreBoolean$]
+| | | + True$ [true, GcoreBoolean$]
+| | + EdgeScan
+| | | + Reference [A]
+| | | + Reference [n0]
+| | | + Reference [n1]
+| | | + HAS_MODERATOR
+| | | | + StringLiteral [HAS_MODERATOR, GcoreString$]
+| | | + Comment
+| | | | + StringLiteral [Comment, GcoreString$]
+| | | + Person
+| | | | + StringLiteral [Person, GcoreString$]
+| | | + True$ [true, GcoreBoolean$]
+| | | + True$ [true, GcoreBoolean$]
+| | | + True$ [true, GcoreBoolean$]
+| + True$ [true, GcoreBoolean$]
+
+HERE PARSER BOOLEAN
+HERE PARSER BOOLEAN
+HERE PARSER BOOLEAN
+HERE PARSER BOOLEAN
+HERE PARSER BOOLEAN
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:07 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
++-------+---------+-------+-------------+--------+--------+-----+---------+------+--------------+--------+----+-----+-------+--------------+-----+-------------+-------+--------+--------+---------+--------------+----+-------+------+---+
+|B$label|n2$fromId|n2$toId|B$table_label|n2$label|n1$label|n2$id|n1$fromId|B$toId|n1$table_label|B$fromId|B$id|n1$id|n1$toId|n2$table_label|n0$id|A$table_label|n0$toId|n0$label|A$fromId|n0$fromId|n0$table_label|A$id|A$label|A$toId|sid|
++-------+---------+-------+-------------+--------+--------+-----+---------+------+--------------+--------+----+-----+-------+--------------+-----+-------------+-------+--------+--------+---------+--------------+----+-------+------+---+
++-------+---------+-------+-------------+--------+--------+-----+---------+------+--------------+--------+----+-----+-------+--------------+-----+-------------+-------+--------+--------+---------+--------------+----+-------+------+---+
+
+()
+26
+B$label , n2$fromId , n2$toId , B$table_label , n2$label , n1$label , n2$id , n1$fromId , B$toId , n1$table_label , B$fromId , B$id , n1$id , n1$toId , n2$table_label , n0$id , A$table_label , n0$toId , n0$label , A$fromId , n0$fromId , n0$table_label , A$id , A$label , A$toId , sid
+26/03/20 10:59:08 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:08 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:08 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+Print children
++ Select
+| + ExpAsVar
+| | + Mul
+| | | + Parameter
+| | | | + None
+| | | + Parameter
+| | | | + None
+| | + None
+
+()
+Extract cond match clause
++ FullGraphPatternCondition
+| + FullGraphPattern
+| | + BasicGraphPatternLocation
+| | | + BasicGraphPattern
+| | | | + Vertex
+| | | | | + Some
+| | | | | | + VarDef
+| | | | | | | + SpoofaxLeaf [n0]
+| | | | | + ObjectMatchPattern
+| | | | | | + Some
+| | | | | | | + ConjunctLabels
+| | | | | | | | + DisjunctLabels
+| | | | | | | | | + String
+| | | | | | | | | | + SpoofaxLeaf [Person]
+| | | | | | + None
+| | | | + EdgeVertexMatchPattern
+| | | | | + OutConn
+| | | | | | + Some
+| | | | | | | + Edge
+| | | | | | | | + EdgeMatchPattern
+| | | | | | | | | + Some
+| | | | | | | | | | + VarDef
+| | | | | | | | | | | + SpoofaxLeaf [A]
+| | | | | | | | | + ObjectMatchPattern
+| | | | | | | | | | + Some
+| | | | | | | | | | | + ConjunctLabels
+| | | | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | | | + String
+| | | | | | | | | | | | | | + SpoofaxLeaf [STUDY_AT]
+| | | | | | | | | | + None
+| | | | | + Vertex
+| | | | | | + Some
+| | | | | | | + VarDef
+| | | | | | | | + SpoofaxLeaf [n1]
+| | | | | | + ObjectMatchPattern
+| | | | | | | + Some
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + String
+| | | | | | | | | | | + SpoofaxLeaf [Organisation]
+| | | | | | | + None
+| | | + Some
+| | | | + Location
+| | | | | + SpoofaxLeaf [graph_part_0]
+| + None
+
+OPTIONAL MATCHESNone
+26/03/20 10:59:09 INFO SpoofaxParser: 
++ SelectQuery
+| + SelectClause
+| + MatchClause
+| | + CondMatchClause
+| | | + SimpleMatchClause
+| | | | + GraphPattern
+| | | | | + Edge
+| | | | | | + Reference [A]
+| | | | | | + Vertex
+| | | | | | | + Reference [n0]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Person
+| | | | | | | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + Vertex
+| | | | | | | + Reference [n1]
+| | | | | | | + ObjectPattern
+| | | | | | | | + ConjunctLabels
+| | | | | | | | | + And
+| | | | | | | | | | + DisjunctLabels
+| | | | | | | | | | | + Organisation
+| | | | | | | | | | | | + StringLiteral [Organisation, GcoreString$]
+| | | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | + OutConn$
+| | | | | | + ObjectPattern
+| | | | | | | + ConjunctLabels
+| | | | | | | | + And
+| | | | | | | | | + DisjunctLabels
+| | | | | | | | | | + STUDY_AT
+| | | | | | | | | | | + StringLiteral [STUDY_AT, GcoreString$]
+| | | | | | | | | + True$ [true, GcoreBoolean$]
+| | | | | | | + True$ [true, GcoreBoolean$]
+| | | | + NamedGraph [graph_part_0]
+| | | + True$ [true, GcoreBoolean$]
+
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+DEBUG: Total rules in dictionary: 1
+DEBUG: Dictionary Key: SimpleMatchRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}] [graph = NamedGraph [graph_part_0]] -> Value: Set(EdgeOrPathTuple(STUDY_AT,Person,Organisation))
+DEBUG: Processing Edge Match: None
+26/03/20 10:59:09 INFO AlgebraRewriter: 
++ TableBuild
+| + Select [bindingSet = {Reference [A], Reference [n0], Reference [n1]}]
+| | + SimpleMatchRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}] [graph = NamedGraph [graph_part_0]]
+| | | + EdgeRelation [bindingSet = {Reference [A], Reference [n0], Reference [n1]}]
+| | | | + Reference [A]
+| | | | + Relation [bindingSet = {}]
+| | | | | + STUDY_AT
+| | | | | | + StringLiteral [STUDY_AT, GcoreString$]
+| | | | + True$ [true, GcoreBoolean$]
+| | | | + VertexRelation [bindingSet = {Reference [n0]}]
+| | | | | + Reference [n0]
+| | | | | + Relation [bindingSet = {}]
+| | | | | | + Person
+| | | | | | | + StringLiteral [Person, GcoreString$]
+| | | | | + True$ [true, GcoreBoolean$]
+| | | | + VertexRelation [bindingSet = {Reference [n1]}]
+| | | | | + Reference [n1]
+| | | | | + Relation [bindingSet = {}]
+| | | | | | + Organisation
+| | | | | | | + StringLiteral [Organisation, GcoreString$]
+| | | | | + True$ [true, GcoreBoolean$]
+| | + True$ [true, GcoreBoolean$]
+| + SelectClause
+
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO SqlPlanner: 
+Solving
++ Select
+| + EdgeScan
+| | + Reference [A]
+| | + Reference [n0]
+| | + Reference [n1]
+| | + STUDY_AT
+| | | + StringLiteral [STUDY_AT, GcoreString$]
+| | + Person
+| | | + StringLiteral [Person, GcoreString$]
+| | + Organisation
+| | | + StringLiteral [Organisation, GcoreString$]
+| | + True$ [true, GcoreBoolean$]
+| | + True$ [true, GcoreBoolean$]
+| | + True$ [true, GcoreBoolean$]
+| + True$ [true, GcoreBoolean$]
+
+HERE PARSER BOOLEAN
+HERE PARSER BOOLEAN
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
++-------------+----+--------+------+-------+--------------+-----+---------+-------+--------+--------------+-----+---------+-------+--------+---+
+|A$table_label|A$id|A$fromId|A$toId|A$label|n0$table_label|n0$id|n0$fromId|n0$toId|n0$label|n1$table_label|n1$id|n1$fromId|n1$toId|n1$label|sid|
++-------------+----+--------+------+-------+--------------+-----+---------+-------+--------+--------------+-----+---------+-------+--------+---+
++-------------+----+--------+------+-------+--------------+-----+---------+-------+--------+--------------+-----+---------+-------+--------+---+
+
+()
+16
+A$table_label , A$id , A$fromId , A$toId , A$label , n0$table_label , n0$id , n0$fromId , n0$toId , n0$label , n1$table_label , n1$id , n1$fromId , n1$toId , n1$label , sid
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:09 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+Graph Generation resulting graph name: PathPropertyGraph.empty
+--- RESEARCH VERIFICATION START ---
+Saving result to output_json...
+Error during verification/save: output_json/PathPropertyGraph.empty/config.json (No such file or directory)
+--- RESEARCH VERIFICATION END ---
+g-core=>: Log activated
+g-core=>: 26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileSourceStrategy: Pruning directories with: 
+26/03/20 10:59:10 INFO FileSourceStrategy: Post-Scan Filters: 
+26/03/20 10:59:10 INFO FileSourceStrategy: Output Data Schema: struct<id: string, fromId: string, toId: string ... 1 more fields>
+26/03/20 10:59:10 INFO FileSourceScanExec: Pushed Filters: 
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileSourceStrategy: Pruning directories with: 
+26/03/20 10:59:10 INFO FileSourceStrategy: Post-Scan Filters: 
+26/03/20 10:59:10 INFO FileSourceStrategy: Output Data Schema: struct<id: string, fromId: string, toId: string ... 1 more fields>
+26/03/20 10:59:10 INFO FileSourceScanExec: Pushed Filters: 
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 1 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+INFO: Registering Graph Schema Rule: WORK_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Comment -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Comment -> Person)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Post)
+INFO: Registering Graph Schema Rule: REPLY_OF (Forum -> Comment)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_MODERATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: HAS_MEMBER (Forum -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Post)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Post -> Person)
+INFO: Registering Graph Schema Rule: STUDY_AT (Person -> Organisation)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Post)
+INFO: Registering Graph Schema Rule: KNOWS (Person -> Person)
+INFO: Registering Graph Schema Rule: HAS_CREATOR (Person -> Forum)
+INFO: Registering Graph Schema Rule: CONTAINER_OF (Forum -> Forum)
+INFO: Registering Graph Schema Rule: LIKES (Person -> Comment)
+INFO: Registering Graph Schema Rule: REPLY_OF (Comment -> Comment)
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_36 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_36_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_36_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 36 from json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:10 INFO SparkContext: Starting job: json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO DAGScheduler: Registering RDD 97 (json at SaveGraph.scala:66) as input to shuffle 4
+26/03/20 10:59:10 INFO DAGScheduler: Got job 20 (json at SaveGraph.scala:66) with 1 output partitions
+26/03/20 10:59:10 INFO DAGScheduler: Final stage: ResultStage 33 (json at SaveGraph.scala:66)
+26/03/20 10:59:10 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 32)
+26/03/20 10:59:10 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 32)
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ShuffleMapStage 32 (MapPartitionsRDD[97] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_37 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_37_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_37_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 37 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 32 (MapPartitionsRDD[97] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 32.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 32.0 (TID 412, localhost, executor driver, partition 0, PROCESS_LOCAL, 8311 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 32.0 (TID 412)
+26/03/20 10:59:10 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/Person/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:10 INFO MemoryStore: Block rdd_93_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added rdd_93_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 32.0 (TID 412). 1456 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 32.0 (TID 412) in 9 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 32.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ShuffleMapStage 32 (json at SaveGraph.scala:66) finished in 0.017 s
+26/03/20 10:59:10 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:10 INFO DAGScheduler: running: Set()
+26/03/20 10:59:10 INFO DAGScheduler: waiting: Set(ResultStage 33)
+26/03/20 10:59:10 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ResultStage 33 (ShuffledRowRDD[98] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_38 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_38_piece0 stored as bytes in memory (estimated size 39.6 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_38_piece0 in memory on 10.255.255.254:35653 (size: 39.6 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 38 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 33 (ShuffledRowRDD[98] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 33.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 33.0 (TID 413, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 33.0 (TID 413)
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105910_0033_m_000000_413' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/Person/_temporary/0/task_20260320105910_0033_m_000000
+26/03/20 10:59:10 INFO SparkHadoopMapRedUtil: attempt_20260320105910_0033_m_000000_413: Committed
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 33.0 (TID 413). 2248 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 33.0 (TID 413) in 53 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 33.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ResultStage 33 (json at SaveGraph.scala:66) finished in 0.066 s
+26/03/20 10:59:10 INFO DAGScheduler: Job 20 finished: json at SaveGraph.scala:66, took 0.088995 s
+26/03/20 10:59:10 INFO FileFormatWriter: Write Job 5cc591fb-dbed-4ece-a21f-69d5c01e2515 committed.
+26/03/20 10:59:10 INFO FileFormatWriter: Finished processing stats for write job 5cc591fb-dbed-4ece-a21f-69d5c01e2515.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO SparkContext: Starting job: json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO DAGScheduler: Registering RDD 104 (json at SaveGraph.scala:66) as input to shuffle 5
+26/03/20 10:59:10 INFO DAGScheduler: Got job 21 (json at SaveGraph.scala:66) with 1 output partitions
+26/03/20 10:59:10 INFO DAGScheduler: Final stage: ResultStage 35 (json at SaveGraph.scala:66)
+26/03/20 10:59:10 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 34)
+26/03/20 10:59:10 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 34)
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ShuffleMapStage 34 (MapPartitionsRDD[104] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_39 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_39_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_39_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 39 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 34 (MapPartitionsRDD[104] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 34.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 34.0 (TID 414, localhost, executor driver, partition 0, PROCESS_LOCAL, 8312 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 34.0 (TID 414)
+26/03/20 10:59:10 INFO BlockManager: Found block rdd_9_0 locally
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 34.0 (TID 414). 1456 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 34.0 (TID 414) in 8 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 34.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ShuffleMapStage 34 (json at SaveGraph.scala:66) finished in 0.015 s
+26/03/20 10:59:10 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:10 INFO DAGScheduler: running: Set()
+26/03/20 10:59:10 INFO DAGScheduler: waiting: Set(ResultStage 35)
+26/03/20 10:59:10 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ResultStage 35 (ShuffledRowRDD[105] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_40 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_40_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_40_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 40 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 35 (ShuffledRowRDD[105] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 35.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 35.0 (TID 415, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 35.0 (TID 415)
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105910_0035_m_000000_415' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/Comment/_temporary/0/task_20260320105910_0035_m_000000
+26/03/20 10:59:10 INFO SparkHadoopMapRedUtil: attempt_20260320105910_0035_m_000000_415: Committed
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 35.0 (TID 415). 2205 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 35.0 (TID 415) in 28 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 35.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ResultStage 35 (json at SaveGraph.scala:66) finished in 0.040 s
+26/03/20 10:59:10 INFO DAGScheduler: Job 21 finished: json at SaveGraph.scala:66, took 0.058669 s
+26/03/20 10:59:10 INFO FileFormatWriter: Write Job f4e881cf-a731-4486-be0f-45e6e1eca671 committed.
+26/03/20 10:59:10 INFO FileFormatWriter: Finished processing stats for write job f4e881cf-a731-4486-be0f-45e6e1eca671.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_41 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_41_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_41_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 41 from json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:10 INFO SparkContext: Starting job: json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO DAGScheduler: Registering RDD 114 (json at SaveGraph.scala:66) as input to shuffle 6
+26/03/20 10:59:10 INFO DAGScheduler: Got job 22 (json at SaveGraph.scala:66) with 1 output partitions
+26/03/20 10:59:10 INFO DAGScheduler: Final stage: ResultStage 37 (json at SaveGraph.scala:66)
+26/03/20 10:59:10 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 36)
+26/03/20 10:59:10 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 36)
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ShuffleMapStage 36 (MapPartitionsRDD[114] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_42 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_42_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_42_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 42 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 36 (MapPartitionsRDD[114] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 36.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 36.0 (TID 416, localhost, executor driver, partition 0, PROCESS_LOCAL, 8317 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 36.0 (TID 416)
+26/03/20 10:59:10 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/Organisation/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:10 INFO MemoryStore: Block rdd_110_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added rdd_110_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 36.0 (TID 416). 1456 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 36.0 (TID 416) in 11 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 36.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ShuffleMapStage 36 (json at SaveGraph.scala:66) finished in 0.018 s
+26/03/20 10:59:10 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:10 INFO DAGScheduler: running: Set()
+26/03/20 10:59:10 INFO DAGScheduler: waiting: Set(ResultStage 37)
+26/03/20 10:59:10 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ResultStage 37 (ShuffledRowRDD[115] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_43 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_43_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_43_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 43 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 37 (ShuffledRowRDD[115] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 37.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 37.0 (TID 417, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 37.0 (TID 417)
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105910_0037_m_000000_417' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/Organisation/_temporary/0/task_20260320105910_0037_m_000000
+26/03/20 10:59:10 INFO SparkHadoopMapRedUtil: attempt_20260320105910_0037_m_000000_417: Committed
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 37.0 (TID 417). 2205 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 37.0 (TID 417) in 24 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 37.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ResultStage 37 (json at SaveGraph.scala:66) finished in 0.035 s
+26/03/20 10:59:10 INFO DAGScheduler: Job 22 finished: json at SaveGraph.scala:66, took 0.058522 s
+26/03/20 10:59:10 INFO FileFormatWriter: Write Job bd753c00-2462-4737-abf3-1f190d6212b4 committed.
+26/03/20 10:59:10 INFO FileFormatWriter: Finished processing stats for write job bd753c00-2462-4737-abf3-1f190d6212b4.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_44 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_44_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_44_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 44 from json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:10 INFO SparkContext: Starting job: json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO DAGScheduler: Registering RDD 124 (json at SaveGraph.scala:66) as input to shuffle 7
+26/03/20 10:59:10 INFO DAGScheduler: Got job 23 (json at SaveGraph.scala:66) with 1 output partitions
+26/03/20 10:59:10 INFO DAGScheduler: Final stage: ResultStage 39 (json at SaveGraph.scala:66)
+26/03/20 10:59:10 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 38)
+26/03/20 10:59:10 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 38)
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ShuffleMapStage 38 (MapPartitionsRDD[124] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_45 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_45_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_45_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 45 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 38 (MapPartitionsRDD[124] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 38.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 38.0 (TID 418, localhost, executor driver, partition 0, PROCESS_LOCAL, 8310 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 38.0 (TID 418)
+26/03/20 10:59:10 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/Forum/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:10 INFO MemoryStore: Block rdd_120_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added rdd_120_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 38.0 (TID 418). 1456 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 38.0 (TID 418) in 10 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 38.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ShuffleMapStage 38 (json at SaveGraph.scala:66) finished in 0.015 s
+26/03/20 10:59:10 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:10 INFO DAGScheduler: running: Set()
+26/03/20 10:59:10 INFO DAGScheduler: waiting: Set(ResultStage 39)
+26/03/20 10:59:10 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ResultStage 39 (ShuffledRowRDD[125] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_46 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_46_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_46_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 46 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 39 (ShuffledRowRDD[125] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 39.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 39.0 (TID 419, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 39.0 (TID 419)
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 1 ms
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105910_0039_m_000000_419' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/Forum/_temporary/0/task_20260320105910_0039_m_000000
+26/03/20 10:59:10 INFO SparkHadoopMapRedUtil: attempt_20260320105910_0039_m_000000_419: Committed
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 39.0 (TID 419). 2205 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 39.0 (TID 419) in 22 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 39.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ResultStage 39 (json at SaveGraph.scala:66) finished in 0.033 s
+26/03/20 10:59:10 INFO DAGScheduler: Job 23 finished: json at SaveGraph.scala:66, took 0.052159 s
+26/03/20 10:59:10 INFO FileFormatWriter: Write Job 21c655d8-3652-4dc2-8fd0-db9b25ab01b7 committed.
+26/03/20 10:59:10 INFO FileFormatWriter: Finished processing stats for write job 21c655d8-3652-4dc2-8fd0-db9b25ab01b7.
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_47 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_47_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_47_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 47 from json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:10 INFO SparkContext: Starting job: json at SaveGraph.scala:66
+26/03/20 10:59:10 INFO DAGScheduler: Registering RDD 134 (json at SaveGraph.scala:66) as input to shuffle 8
+26/03/20 10:59:10 INFO DAGScheduler: Got job 24 (json at SaveGraph.scala:66) with 1 output partitions
+26/03/20 10:59:10 INFO DAGScheduler: Final stage: ResultStage 41 (json at SaveGraph.scala:66)
+26/03/20 10:59:10 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 40)
+26/03/20 10:59:10 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 40)
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ShuffleMapStage 40 (MapPartitionsRDD[134] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_48 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_48_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_48_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 48 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 40 (MapPartitionsRDD[134] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 40.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 40.0 (TID 420, localhost, executor driver, partition 0, PROCESS_LOCAL, 8309 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 40.0 (TID 420)
+26/03/20 10:59:10 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/Post/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:10 INFO MemoryStore: Block rdd_130_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added rdd_130_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 40.0 (TID 420). 1499 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 40.0 (TID 420) in 8 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 40.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ShuffleMapStage 40 (json at SaveGraph.scala:66) finished in 0.015 s
+26/03/20 10:59:10 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:10 INFO DAGScheduler: running: Set()
+26/03/20 10:59:10 INFO DAGScheduler: waiting: Set(ResultStage 41)
+26/03/20 10:59:10 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:10 INFO DAGScheduler: Submitting ResultStage 41 (ShuffledRowRDD[135] at json at SaveGraph.scala:66), which has no missing parents
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_49 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO MemoryStore: Block broadcast_49_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:10 INFO BlockManagerInfo: Added broadcast_49_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:10 INFO SparkContext: Created broadcast 49 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:10 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 41 (ShuffledRowRDD[135] at json at SaveGraph.scala:66) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Adding task set 41.0 with 1 tasks
+26/03/20 10:59:10 INFO TaskSetManager: Starting task 0.0 in stage 41.0 (TID 421, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:10 INFO Executor: Running task 0.0 in stage 41.0 (TID 421)
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:10 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:10 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:10 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:10 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105910_0041_m_000000_421' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/Post/_temporary/0/task_20260320105910_0041_m_000000
+26/03/20 10:59:10 INFO SparkHadoopMapRedUtil: attempt_20260320105910_0041_m_000000_421: Committed
+26/03/20 10:59:10 INFO Executor: Finished task 0.0 in stage 41.0 (TID 421). 2205 bytes result sent to driver
+26/03/20 10:59:10 INFO TaskSetManager: Finished task 0.0 in stage 41.0 (TID 421) in 21 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:10 INFO TaskSchedulerImpl: Removed TaskSet 41.0, whose tasks have all completed, from pool 
+26/03/20 10:59:10 INFO DAGScheduler: ResultStage 41 (json at SaveGraph.scala:66) finished in 0.031 s
+26/03/20 10:59:10 INFO DAGScheduler: Job 24 finished: json at SaveGraph.scala:66, took 0.049606 s
+26/03/20 10:59:10 INFO FileFormatWriter: Write Job 75251dc0-8aa4-4d68-bfca-ab2eccf4b4b2 committed.
+26/03/20 10:59:10 INFO FileFormatWriter: Finished processing stats for write job 75251dc0-8aa4-4d68-bfca-ab2eccf4b4b2.
+26/03/20 10:59:10 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:10 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO InMemoryFileIndex: It took 0 ms to list leaf files for 1 paths.
+26/03/20 10:59:11 WARN CacheManager: Asked to cache already cached data.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_50 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_50_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_50_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 50 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 144 (json at SaveGraph.scala:68) as input to shuffle 9
+26/03/20 10:59:11 INFO DAGScheduler: Got job 25 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 43 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 42)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 42)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 42 (MapPartitionsRDD[144] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_51 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_51_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_51_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 51 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 42 (MapPartitionsRDD[144] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 42.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 42.0 (TID 422, localhost, executor driver, partition 0, PROCESS_LOCAL, 8316 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 42.0 (TID 422)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/HAS_CREATOR/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_140_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_140_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 42.0 (TID 422). 1413 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 42.0 (TID 422) in 7 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 42.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 42 (json at SaveGraph.scala:68) finished in 0.012 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 43)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 43 (ShuffledRowRDD[145] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_52 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_52_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_52_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 52 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 43 (ShuffledRowRDD[145] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 43.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 43.0 (TID 423, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 43.0 (TID 423)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 1 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0043_m_000000_423' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/HAS_CREATOR/_temporary/0/task_20260320105911_0043_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0043_m_000000_423: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 43.0 (TID 423). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 43.0 (TID 423) in 21 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 43.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 43 (json at SaveGraph.scala:68) finished in 0.030 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 25 finished: json at SaveGraph.scala:68, took 0.046543 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job ed6702bc-fcb9-452f-9c41-3901f4753c88 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job ed6702bc-fcb9-452f-9c41-3901f4753c88.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_53 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_53_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_53_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 53 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 154 (json at SaveGraph.scala:68) as input to shuffle 10
+26/03/20 10:59:11 INFO DAGScheduler: Got job 26 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 45 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 44)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 44)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 44 (MapPartitionsRDD[154] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_54 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_54_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_54_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 54 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 44 (MapPartitionsRDD[154] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 44.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 44.0 (TID 424, localhost, executor driver, partition 0, PROCESS_LOCAL, 8310 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 44.0 (TID 424)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/LIKES/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_150_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_150_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 44.0 (TID 424). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 44.0 (TID 424) in 8 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 44.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 44 (json at SaveGraph.scala:68) finished in 0.014 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 45)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 45 (ShuffledRowRDD[155] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_55 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_55_piece0 stored as bytes in memory (estimated size 39.6 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_55_piece0 in memory on 10.255.255.254:35653 (size: 39.6 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 55 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 45 (ShuffledRowRDD[155] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 45.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 45.0 (TID 425, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 45.0 (TID 425)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0045_m_000000_425' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/LIKES/_temporary/0/task_20260320105911_0045_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0045_m_000000_425: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 45.0 (TID 425). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 45.0 (TID 425) in 15 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 45.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 45 (json at SaveGraph.scala:68) finished in 0.025 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 26 finished: json at SaveGraph.scala:68, took 0.042391 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job c2614c7e-4616-48c1-b316-f023726ea31b committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job c2614c7e-4616-48c1-b316-f023726ea31b.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 161 (json at SaveGraph.scala:68) as input to shuffle 11
+26/03/20 10:59:11 INFO DAGScheduler: Got job 27 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 47 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 46)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 46)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 46 (MapPartitionsRDD[161] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_56 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_56_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_56_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 56 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 46 (MapPartitionsRDD[161] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 46.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 46.0 (TID 426, localhost, executor driver, partition 0, PROCESS_LOCAL, 8313 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 46.0 (TID 426)
+26/03/20 10:59:11 INFO BlockManager: Found block rdd_65_0 locally
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 46.0 (TID 426). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 46.0 (TID 426) in 5 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 46.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 46 (json at SaveGraph.scala:68) finished in 0.010 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 47)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 47 (ShuffledRowRDD[162] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_57 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_57_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_57_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 57 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 47 (ShuffledRowRDD[162] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 47.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 47.0 (TID 427, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 47.0 (TID 427)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 1 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0047_m_000000_427' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/STUDY_AT/_temporary/0/task_20260320105911_0047_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0047_m_000000_427: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 47.0 (TID 427). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 47.0 (TID 427) in 20 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 47.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 47 (json at SaveGraph.scala:68) finished in 0.030 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 27 finished: json at SaveGraph.scala:68, took 0.042898 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job cc827c1a-7812-46c2-87a9-f622f7c11c4a committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job cc827c1a-7812-46c2-87a9-f622f7c11c4a.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_58 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_58_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_58_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 58 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 171 (json at SaveGraph.scala:68) as input to shuffle 12
+26/03/20 10:59:11 INFO DAGScheduler: Got job 28 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 49 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 48)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 48)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 48 (MapPartitionsRDD[171] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_59 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_59_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_59_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 59 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 48 (MapPartitionsRDD[171] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 48.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 48.0 (TID 428, localhost, executor driver, partition 0, PROCESS_LOCAL, 8317 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 48.0 (TID 428)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/CONTAINER_OF/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_167_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_167_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 48.0 (TID 428). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 48.0 (TID 428) in 8 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 48.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 48 (json at SaveGraph.scala:68) finished in 0.013 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 49)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 49 (ShuffledRowRDD[172] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_60 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_60_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_60_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 60 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 49 (ShuffledRowRDD[172] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 49.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 49.0 (TID 429, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 49.0 (TID 429)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0049_m_000000_429' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/CONTAINER_OF/_temporary/0/task_20260320105911_0049_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0049_m_000000_429: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 49.0 (TID 429). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 49.0 (TID 429) in 14 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 49.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 49 (json at SaveGraph.scala:68) finished in 0.025 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 28 finished: json at SaveGraph.scala:68, took 0.041310 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job 120fe36b-ee68-43af-8472-7d2bf815e5c5 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job 120fe36b-ee68-43af-8472-7d2bf815e5c5.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 178 (json at SaveGraph.scala:68) as input to shuffle 13
+26/03/20 10:59:11 INFO DAGScheduler: Got job 29 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 51 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 50)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 50)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 50 (MapPartitionsRDD[178] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_61 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_61_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_61_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 61 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 50 (MapPartitionsRDD[178] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 50.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 50.0 (TID 430, localhost, executor driver, partition 0, PROCESS_LOCAL, 8312 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 50.0 (TID 430)
+26/03/20 10:59:11 INFO BlockManager: Found block rdd_31_0 locally
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 50.0 (TID 430). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 50.0 (TID 430) in 5 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 50.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 50 (json at SaveGraph.scala:68) finished in 0.009 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 51)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 51 (ShuffledRowRDD[179] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_62 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_62_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_62_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 62 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 51 (ShuffledRowRDD[179] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 51.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 51.0 (TID 431, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 51.0 (TID 431)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0051_m_000000_431' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/WORK_AT/_temporary/0/task_20260320105911_0051_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0051_m_000000_431: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 51.0 (TID 431). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 51.0 (TID 431) in 13 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 51.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 51 (json at SaveGraph.scala:68) finished in 0.023 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 29 finished: json at SaveGraph.scala:68, took 0.033391 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job fd8d42ca-629a-41c1-864b-b7da3cde3660 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job fd8d42ca-629a-41c1-864b-b7da3cde3660.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_63 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_63_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_63_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 63 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 188 (json at SaveGraph.scala:68) as input to shuffle 14
+26/03/20 10:59:11 INFO DAGScheduler: Got job 30 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 53 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 52)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 52)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 52 (MapPartitionsRDD[188] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_64 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_64_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_64_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 64 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 52 (MapPartitionsRDD[188] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 52.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 52.0 (TID 432, localhost, executor driver, partition 0, PROCESS_LOCAL, 8313 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 52.0 (TID 432)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/REPLY_OF/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_184_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_184_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 52.0 (TID 432). 1413 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 52.0 (TID 432) in 7 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 52.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 52 (json at SaveGraph.scala:68) finished in 0.013 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 53)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 53 (ShuffledRowRDD[189] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_65 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_65_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_65_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 65 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 53 (ShuffledRowRDD[189] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 53.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 53.0 (TID 433, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 53.0 (TID 433)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0053_m_000000_433' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/REPLY_OF/_temporary/0/task_20260320105911_0053_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0053_m_000000_433: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 53.0 (TID 433). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 53.0 (TID 433) in 13 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 53.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 53 (json at SaveGraph.scala:68) finished in 0.024 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 30 finished: json at SaveGraph.scala:68, took 0.040623 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job 5550d8ed-db15-4fb7-a4b6-49031138f00d committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job 5550d8ed-db15-4fb7-a4b6-49031138f00d.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 195 (json at SaveGraph.scala:68) as input to shuffle 15
+26/03/20 10:59:11 INFO DAGScheduler: Got job 31 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 55 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 54)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 54)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 54 (MapPartitionsRDD[195] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_66 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_66_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_66_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 66 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 54 (MapPartitionsRDD[195] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 54.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 54.0 (TID 434, localhost, executor driver, partition 0, PROCESS_LOCAL, 8318 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 54.0 (TID 434)
+26/03/20 10:59:11 INFO BlockManager: Found block rdd_23_0 locally
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 54.0 (TID 434). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 54.0 (TID 434) in 4 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 54.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 54 (json at SaveGraph.scala:68) finished in 0.009 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 55)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 55 (ShuffledRowRDD[196] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_67 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_67_piece0 stored as bytes in memory (estimated size 39.6 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_67_piece0 in memory on 10.255.255.254:35653 (size: 39.6 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 67 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 55 (ShuffledRowRDD[196] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 55.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 55.0 (TID 435, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 55.0 (TID 435)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0055_m_000000_435' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/HAS_MODERATOR/_temporary/0/task_20260320105911_0055_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0055_m_000000_435: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 55.0 (TID 435). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 55.0 (TID 435) in 16 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 55.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 55 (json at SaveGraph.scala:68) finished in 0.029 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 31 finished: json at SaveGraph.scala:68, took 0.041622 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job bfb3f53f-c43a-40eb-9f12-8f53bd7f65e0 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job bfb3f53f-c43a-40eb-9f12-8f53bd7f65e0.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_68 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_68_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_68_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 68 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 205 (json at SaveGraph.scala:68) as input to shuffle 16
+26/03/20 10:59:11 INFO DAGScheduler: Got job 32 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 57 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 56)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 56)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 56 (MapPartitionsRDD[205] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_69 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_69_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_69_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 69 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 56 (MapPartitionsRDD[205] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 56.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 56.0 (TID 436, localhost, executor driver, partition 0, PROCESS_LOCAL, 8315 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 56.0 (TID 436)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/HAS_MEMBER/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_201_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_201_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 56.0 (TID 436). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 56.0 (TID 436) in 8 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 56.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 56 (json at SaveGraph.scala:68) finished in 0.016 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 57)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 57 (ShuffledRowRDD[206] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_70 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_70_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_70_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 70 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 57 (ShuffledRowRDD[206] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 57.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 57.0 (TID 437, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 57.0 (TID 437)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0057_m_000000_437' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/HAS_MEMBER/_temporary/0/task_20260320105911_0057_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0057_m_000000_437: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 57.0 (TID 437). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 57.0 (TID 437) in 16 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 57.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 57 (json at SaveGraph.scala:68) finished in 0.033 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 32 finished: json at SaveGraph.scala:68, took 0.051898 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job ba403e44-e8fe-4ff9-9f5d-56da16f627f0 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job ba403e44-e8fe-4ff9-9f5d-56da16f627f0.
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO ExtractSimilarityJoinKeys: ExtractSimilarityJoinKeys
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_71 stored as values in memory (estimated size 194.1 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_71_piece0 stored as bytes in memory (estimated size 17.0 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_71_piece0 in memory on 10.255.255.254:35653 (size: 17.0 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 71 from json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO FileSourceScanExec: Planning scan with bin packing, max size: 4194304 bytes, open cost is considered as scanning 4194304 bytes.
+26/03/20 10:59:11 INFO SparkContext: Starting job: json at SaveGraph.scala:68
+26/03/20 10:59:11 INFO DAGScheduler: Registering RDD 215 (json at SaveGraph.scala:68) as input to shuffle 17
+26/03/20 10:59:11 INFO DAGScheduler: Got job 33 (json at SaveGraph.scala:68) with 1 output partitions
+26/03/20 10:59:11 INFO DAGScheduler: Final stage: ResultStage 59 (json at SaveGraph.scala:68)
+26/03/20 10:59:11 INFO DAGScheduler: Parents of final stage: List(ShuffleMapStage 58)
+26/03/20 10:59:11 INFO DAGScheduler: Missing parents: List(ShuffleMapStage 58)
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ShuffleMapStage 58 (MapPartitionsRDD[215] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_72 stored as values in memory (estimated size 19.3 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_72_piece0 stored as bytes in memory (estimated size 9.8 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_72_piece0 in memory on 10.255.255.254:35653 (size: 9.8 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 72 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ShuffleMapStage 58 (MapPartitionsRDD[215] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 58.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 58.0 (TID 438, localhost, executor driver, partition 0, PROCESS_LOCAL, 8310 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 58.0 (TID 438)
+26/03/20 10:59:11 INFO FileScanRDD: Reading File path: file:///home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/graph_part_0/KNOWS/data.json, range: 0-5, partition values: [empty row]
+26/03/20 10:59:11 INFO MemoryStore: Block rdd_211_0 stored as values in memory (estimated size 16.0 B, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added rdd_211_0 in memory on 10.255.255.254:35653 (size: 16.0 B, free: 4.1 GB)
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 58.0 (TID 438). 1456 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 58.0 (TID 438) in 10 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 58.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ShuffleMapStage 58 (json at SaveGraph.scala:68) finished in 0.019 s
+26/03/20 10:59:11 INFO DAGScheduler: looking for newly runnable stages
+26/03/20 10:59:11 INFO DAGScheduler: running: Set()
+26/03/20 10:59:11 INFO DAGScheduler: waiting: Set(ResultStage 59)
+26/03/20 10:59:11 INFO DAGScheduler: failed: Set()
+26/03/20 10:59:11 INFO DAGScheduler: Submitting ResultStage 59 (ShuffledRowRDD[216] at json at SaveGraph.scala:68), which has no missing parents
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_73 stored as values in memory (estimated size 112.7 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO MemoryStore: Block broadcast_73_piece0 stored as bytes in memory (estimated size 39.5 KB, free 4.1 GB)
+26/03/20 10:59:11 INFO BlockManagerInfo: Added broadcast_73_piece0 in memory on 10.255.255.254:35653 (size: 39.5 KB, free: 4.1 GB)
+26/03/20 10:59:11 INFO SparkContext: Created broadcast 73 from broadcast at DAGScheduler.scala:1163
+26/03/20 10:59:11 INFO DAGScheduler: Submitting 1 missing tasks from ResultStage 59 (ShuffledRowRDD[216] at json at SaveGraph.scala:68) (first 15 tasks are for partitions Vector(0))
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Adding task set 59.0 with 1 tasks
+26/03/20 10:59:11 INFO TaskSetManager: Starting task 0.0 in stage 59.0 (TID 439, localhost, executor driver, partition 0, PROCESS_LOCAL, 7767 bytes)
+26/03/20 10:59:11 INFO Executor: Running task 0.0 in stage 59.0 (TID 439)
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Getting 0 non-empty blocks including 0 local blocks and 0 remote blocks
+26/03/20 10:59:11 INFO ShuffleBlockFetcherIterator: Started 0 remote fetches in 0 ms
+26/03/20 10:59:11 INFO FileOutputCommitter: File Output Committer Algorithm version is 1
+26/03/20 10:59:11 INFO SQLHadoopMapReduceCommitProtocol: Using output committer class org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter
+26/03/20 10:59:11 INFO FileOutputCommitter: Saved output of task 'attempt_20260320105911_0059_m_000000_439' to file:/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output/graph_part_0/KNOWS/_temporary/0/task_20260320105911_0059_m_000000
+26/03/20 10:59:11 INFO SparkHadoopMapRedUtil: attempt_20260320105911_0059_m_000000_439: Committed
+26/03/20 10:59:11 INFO Executor: Finished task 0.0 in stage 59.0 (TID 439). 2205 bytes result sent to driver
+26/03/20 10:59:11 INFO TaskSetManager: Finished task 0.0 in stage 59.0 (TID 439) in 16 ms on localhost (executor driver) (1/1)
+26/03/20 10:59:11 INFO TaskSchedulerImpl: Removed TaskSet 59.0, whose tasks have all completed, from pool 
+26/03/20 10:59:11 INFO DAGScheduler: ResultStage 59 (json at SaveGraph.scala:68) finished in 0.028 s
+26/03/20 10:59:11 INFO DAGScheduler: Job 33 finished: json at SaveGraph.scala:68, took 0.050790 s
+26/03/20 10:59:11 INFO FileFormatWriter: Write Job 93ce2a4f-f0af-4c96-92d1-8466b7110c07 committed.
+26/03/20 10:59:11 INFO FileFormatWriter: Finished processing stats for write job 93ce2a4f-f0af-4c96-92d1-8466b7110c07.
+g-core=>: 26/03/20 10:59:11 INFO SparkContext: Invoking stop() from shutdown hook
+26/03/20 10:59:11 INFO SparkUI: Stopped Spark web UI at http://10.255.255.254:4040
+26/03/20 10:59:11 INFO MapOutputTrackerMasterEndpoint: MapOutputTrackerMasterEndpoint stopped!
+26/03/20 10:59:11 INFO MemoryStore: MemoryStore cleared
+26/03/20 10:59:11 INFO BlockManager: BlockManager stopped
+26/03/20 10:59:11 INFO BlockManagerMaster: BlockManagerMaster stopped
+26/03/20 10:59:11 INFO OutputCommitCoordinator$OutputCommitCoordinatorEndpoint: OutputCommitCoordinator stopped!
+26/03/20 10:59:11 INFO SparkContext: Successfully stopped SparkContext
+26/03/20 10:59:11 INFO ShutdownHookManager: Shutdown hook called
+26/03/20 10:59:11 INFO ShutdownHookManager: Deleting directory /tmp/spark-2d59b257-2f63-4865-91e3-e443e2d589b8

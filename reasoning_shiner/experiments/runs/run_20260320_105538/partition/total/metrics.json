@@ -1,0 +1,16 @@
+{
+  "mode": "per_partition_total",
+  "runtimeSeconds": 163.140,
+  "inputNodes": 796,
+  "inputEdges": 1515,
+  "outputNodes": 1082,
+  "outputEdges": 1784,
+  "newNodes": 286,
+  "newEdges": 269,
+  "nodeGrowthPercent": 35.9296,
+  "edgeGrowthPercent": 17.7558,
+  "reasoningExitCode": 0,
+  "closureComputed": true,
+  "closureSource": "aggregated_partition_runs",
+  "timestamp": "2026-03-20 11:01:42"
+}

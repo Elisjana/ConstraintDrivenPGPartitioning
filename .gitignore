@@ -5,11 +5,13 @@
 .scala-build/
 
 # sbt specific
+target/
 project/target/
 project/project/
-target/
-.cache/
 .history
+
+# SPARK
+spark-*
 
 # Worksheets (e.g., Ammonite)
 *.worksheet.sc
@@ -38,8 +40,32 @@ target/
 
 # Ignore everything inside datasets/
 datasets/LDBC/**
+datasets/LDBC_SAMPLE_DATA/**
 !datasets/LDBC/*.zip
 datasets/LDBC/ldbc_inputs1
 datasets/LDBC/ldbc_inputs2
 datasets/LDBC/ldbc_inputs3
 datasets/LDBC/ldbc_inputs4
+datasets/LDBC/original
+neo4j-community-4.4.12-windows.zip
+neo4j-community-4.4.12-*/
+neo4j-*/               
+*.zip   
+
+
+# =========================
+# DATA → ignore everything
+# =========================
+data/
+
+# =========================
+# OUTPUT → ignore everything
+# =========================
+output/
+
+# =========================
+# EXTERNAL JARS
+# Keep folder, ignore contents
+# =========================
+external-jars/*
+!external-jars/.gitkeep

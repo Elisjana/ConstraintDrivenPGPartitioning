@@ -1,0 +1,12 @@
+{"srcSid":"gM:ad8a4064","dstSid":"gM:f9ed151e","rel_Type":"WORKS_AT","weight":9}
+{"srcSid":"gM:f12ec4fb","dstSid":"gM:2be400a8","rel_Type":"HAS_INTEREST","weight":4}
+{"srcSid":"gM:ad8a4064","dstSid":"gM:ffb7a5b6","rel_Type":"HAS_INTEREST","weight":23}
+{"srcSid":"gM:8a079cd5","dstSid":"gM:f9ed151e","rel_Type":"LIKES","weight":2}
+{"srcSid":"gM:f12ec4fb","dstSid":"gM:2eab84e5","rel_Type":"HAS_INTEREST","weight":1}
+{"srcSid":"gM:ad8a4064","dstSid":"gM:9b45222f","rel_Type":"KNOWS","weight":1}
+{"srcSid":"gM:9b45222f","dstSid":"gM:f9ed151e","rel_Type":"HAS_CREATOR","weight":1}
+{"srcSid":"gM:f9ed151e","dstSid":"gM:ad8a4064","rel_Type":"HAS_TAG","weight":20}
+{"srcSid":"gM:d482722d","dstSid":"gM:ad8a4064","rel_Type":"KNOWS","weight":39}
+{"srcSid":"gM:b15ce389","dstSid":"gM:ad8a4064","rel_Type":"WORKS_AT","weight":3}
+{"srcSid":"gM:ffb7a5b6","dstSid":"gM:584ddc3d","rel_Type":"KNOWS","weight":1}
+{"srcSid":"gM:38c90337","dstSid":"gM:2eab84e5","rel_Type":"IS_LOCATED_IN","weight":90}
