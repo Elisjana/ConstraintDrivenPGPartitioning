@@ -1,2 +1,0 @@
-timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource
-2026-03-20 11:01:42,per_partition_total,163.140,796,1515,1082,1784,286,269,35.9296,17.7558,0,true,aggregated_partition_runs

@@ -69,3 +69,9 @@ output/
 # =========================
 external-jars/*
 !external-jars/.gitkeep
+
+venv/
+
+reasoning_shiner/
+*.parquet
+*.log

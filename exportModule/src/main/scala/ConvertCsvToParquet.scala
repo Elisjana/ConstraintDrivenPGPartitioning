@@ -22,6 +22,7 @@ class ConvertCsvToParquet(spark: SparkSession, conf: Config) {
       nodesDf.withColumn("label", ConvertCsvToParquet.normLabel(col("label"))) 
     } else nodesDf
     
+    val nodesCount = nodesDfNorm.count()
     nodesDfNorm.write.mode("overwrite").parquet(nodesParquetPath)
     println(s"[OK] Nodes written to: $nodesParquetPath (Count: ${nodesDfNorm.count()})")
 
@@ -35,6 +36,8 @@ class ConvertCsvToParquet(spark: SparkSession, conf: Config) {
       relsDf.withColumn(relLabelCol, ConvertCsvToParquet.normLabel(col(relLabelCol)))
     } else relsDf
 
+
+    val relsCount = relsDfNorm.count()
     relsDfNorm.write.mode("overwrite").parquet(relsParquetPath)
     println(s"[OK] Relationships written to: $relsParquetPath (Count: ${relsDfNorm.count()})")
   }

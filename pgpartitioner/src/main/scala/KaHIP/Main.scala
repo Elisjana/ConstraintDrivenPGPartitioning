@@ -73,8 +73,13 @@ object MainPartitioner {
     // -----------------------------------------------------------
     // INITIAL PARTITIONING STEP (KaHIP)
     // -----------------------------------------------------------
-    val kaffpaPath  = new File(s"$rootDir/tools/kahip/deploy/kaffpa")
-    val checkerPath = new File(s"$rootDir/tools/kahip/deploy/graph_checker")
+    //val kaffpaPath  = new File(s"$rootDir/tools/kahip/deploy/kaffpa")
+    //val checkerPath = new File(s"$rootDir/tools/kahip/deploy/graph_checker")
+
+    val kaffpaPath  = new File(conf.getString("kahip.kaffpaPath"))
+    val checkerPath = new File(conf.getString("kahip.checkerPath"))
+
+
 
     val kahipCfg = KaHIPConfig(
       kaffpa        = kaffpaPath,

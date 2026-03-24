@@ -8,7 +8,7 @@ from pathlib import Path
 # ============================================================
 # 1. PATHS & CONFIG
 # ============================================================
-EXPERIMENTS_ROOT = Path("/home/ymeralli/ConstraintDrivenPGPartitioning/reasoning_shiner/experiments")
+EXPERIMENTS_ROOT = Path("/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/experiments")
 METRICS_CSV = EXPERIMENTS_ROOT / "metrics_summary.csv"
 COMPARISON_CSV = EXPERIMENTS_ROOT / "comparison_summary.csv"
 OUTPUT_DIR = EXPERIMENTS_ROOT / "plots"

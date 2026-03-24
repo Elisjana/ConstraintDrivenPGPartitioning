@@ -56,12 +56,24 @@ object MainExport {
 
 
             println("\n[SPARK] Starting Spark session for Parquet conversion...")
+
+            SparkSession.clearActiveSession()
+            SparkSession.clearDefaultSession()
+
             val spark = SparkSession.builder()
+            .appName(appName)
+            .master(master)
+            .config("spark.driver.allowMultipleContexts", "true")
+            .getOrCreate()
+
+            spark.sparkContext.setLogLevel("WARN")
+
+            /*val spark = SparkSession.builder()
                 .appName(appName)
                 .master(master)
                 .getOrCreate()
 
-            spark.sparkContext.setLogLevel("WARN")
+            spark.sparkContext.setLogLevel("WARN")*/
 
             try {
                 val converter = new ConvertCsvToParquet(spark, conf)
@@ -73,6 +85,8 @@ object MainExport {
                     e.printStackTrace()
             } finally {
                 spark.stop()
+                SparkSession.clearActiveSession()
+                SparkSession.clearDefaultSession()
             }
 
         } catch {
@@ -82,7 +96,6 @@ object MainExport {
         } finally {
             driver.close()
             println("[INFO] Resources released. Exiting.")
-            sys.exit(0)
         }
     }
 }

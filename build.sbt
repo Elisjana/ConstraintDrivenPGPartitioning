@@ -11,7 +11,7 @@ val sparkV3      = "3.4.1"
 val sparkV2      = "2.4.8"
 val circeV       = "0.14.7"
 val scoptV       = "4.1.0"
-val neo4jDriverV = "4.4.14"
+val neo4jDriverV = "4.4.12"
 
 ThisBuild / organization := "pgpartitioner"
 ThisBuild / version      := "0.1.0-SNAPSHOT"
