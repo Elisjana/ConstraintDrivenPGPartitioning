@@ -1,14 +1,17 @@
 import sbt._
 import sbt.Keys._
 import sbt.librarymanagement.Resolver
+import sbtassembly.AssemblyPlugin.autoImport._
+import sbtassembly.MergeStrategy
+
 
 /***********************************
  * Global Build Settings
  ***********************************/
 val scala212     = "2.12.18"
 val scala211     = "2.11.12"
-val sparkV3      = "3.4.1"
-val sparkV2      = "2.4.8"
+val sparkV3      = "3.0.0"
+val sparkV2      = "2.4.6" //2.4.8, //2.4.6
 val circeV       = "0.14.7"
 val scoptV       = "4.1.0"
 val neo4jDriverV = "4.4.12"
@@ -34,7 +37,7 @@ lazy val java11Settings = Seq(
 // JAVA 8 SETTINGS
 // --------------------------------------------------
 lazy val java8Settings = Seq(
-  scalaVersion := scala211,
+  scalaVersion := scala211, //scala211
   javacOptions ++= Seq("-source", "1.8", "-target", "1.8"),
   scalacOptions += "-target:jvm-1.8",
 
@@ -45,7 +48,9 @@ lazy val java8Settings = Seq(
     "-Xms2G",
     "-Xmx8G",
     "-Dspark.master=local[*]"
-  )
+
+   )
+  
 )
 
 // --------------------------------------------------
@@ -88,11 +93,49 @@ lazy val dataparserModule = (project in file("dataparserModule"))
   .settings(name := "dataparserModule")
   .dependsOn(utils)
 
-lazy val annotationModule = (project in file("annotationModule"))
-  .settings(commonSettings)
-  .settings(java11Settings)
-  .settings(name := "annotationModule")
-  .dependsOn(utils)
+
+  lazy val annotationModule = (project in file("annotationModule"))
+    .settings(commonSettings)
+    .settings(java11Settings)
+    .settings(
+      name := "annotationModule",
+      Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
+      libraryDependencies ++= Seq(
+       "org.apache.spark" %% "spark-core" % sparkV3 % "provided",
+      "org.apache.spark" %% "spark-sql"  % sparkV3 % "provided",
+        "com.lihaoyi"      %% "ujson"      % "3.2.0",
+        //"org.neo4j" % "neo4j-connector-apache-spark_2.12" % "4.1.2",
+        "com.typesafe" % "config" % "1.4.2"
+      ),
+
+      // In build.sbt, inside your annotationModule project settings:
+      assembly / assemblyMergeStrategy := {
+          case PathList("javax", "xml", _*)             => MergeStrategy.first
+          case PathList("javax", "inject", _*)          => MergeStrategy.first
+          case PathList("javax", "activation", _*)      => MergeStrategy.first
+          case PathList("com", "sun", "activation", _*) => MergeStrategy.first
+          case PathList("org", "aopalliance", _*)       => MergeStrategy.first
+          case PathList("org", "apache", "commons", "collections", _*) => MergeStrategy.first
+          case "module-info.class"                      => MergeStrategy.discard
+          case PathList("org", "apache", "spark", "unused", _*) => MergeStrategy.first
+          case "git.properties"                         => MergeStrategy.discard
+          case PathList("META-INF", xs @ _*) => xs match {
+            case "MANIFEST.MF" :: Nil => MergeStrategy.discard
+            case "services" :: _      => MergeStrategy.concat
+            case _                    => MergeStrategy.discard
+          }
+          case "reference.conf" => MergeStrategy.concat
+          case x =>
+            val old = (assembly / assemblyMergeStrategy).value
+            old(x)
+        }
+
+    )
+    .dependsOn(utils)
+
+
+
+
 
 lazy val exportModule = (project in file("exportModule"))
   .settings(commonSettings)
@@ -101,12 +144,21 @@ lazy val exportModule = (project in file("exportModule"))
     name := "exportModule",
     Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
     libraryDependencies ++= Seq(
-      "org.apache.spark" %% "spark-core" % sparkV3,
-      "org.apache.spark" %% "spark-sql"  % sparkV3
-    )
-   
+      "org.apache.spark" %% "spark-core" % sparkV3 % "provided",
+      "org.apache.spark" %% "spark-sql"  % sparkV3 % "provided",
+      "com.typesafe"      % "config"     % "1.4.3"
+    ),
+    Compile / unmanagedJars += file(
+      "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/external-jars/neo4j-connector-apache-spark_2.12-4.1.2_for_spark_3.jar"
+    ),
+    assembly / assemblyMergeStrategy := {
+      case PathList("META-INF", _*) => MergeStrategy.discard
+      case "reference.conf"         => MergeStrategy.concat
+      case _                        => MergeStrategy.first
+    }
   )
   .dependsOn(utils)
+
 
 
 lazy val shinerModule = (project in file("shinerModule"))
@@ -116,14 +168,33 @@ lazy val shinerModule = (project in file("shinerModule"))
     name := "shinerModule",
     Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
     libraryDependencies ++= Seq(
-      "org.apache.spark" %% "spark-core" % sparkV2,
-      "org.apache.spark" %% "spark-sql"  % sparkV2,
+      "org.apache.spark" %% "spark-core" % sparkV2 % "provided",
+      "org.apache.spark" %% "spark-sql"  % sparkV2 % "provided",
       "com.typesafe"      % "config"     % "1.3.4",
       "com.lihaoyi"      %% "ujson"      % "0.7.1",
       "com.google.inject" % "guice"      % "4.0"
     ),
 
-    Compile / unmanagedJars += {
+
+    mainClass in assembly := Some("shinerModule.Main"),
+
+    assemblyMergeStrategy in assembly := {
+      case x if x.endsWith("module-info.class")                  => MergeStrategy.discard
+      case x if x == "META-INF/MANIFEST.MF"                      => MergeStrategy.discard
+      case x if x.startsWith("META-INF/services/")               => MergeStrategy.first
+      case x if x.startsWith("META-INF/")                        => MergeStrategy.discard
+
+      case x if x.endsWith("org/slf4j/impl/StaticLoggerBinder.class") => MergeStrategy.discard
+      case x if x.endsWith("org/slf4j/impl/StaticMDCBinder.class")    => MergeStrategy.discard
+      case x if x.endsWith("org/slf4j/impl/StaticMarkerBinder.class") => MergeStrategy.discard
+      case x if x.contains("org/apache/log4j")                        => MergeStrategy.discard
+
+      case _ => MergeStrategy.first
+    },
+
+
+
+    unmanagedJars in Compile += {
       val jarFile =
         baseDirectory.value.getParentFile / "external-jars" / "gcore-interpreter-ggd-1.0-SNAPSHOT-jar-with-dependencies.jar"
       Attributed.blank(jarFile)
@@ -138,9 +209,18 @@ lazy val pgpartitioner = (project in file("pgpartitioner"))
     name := "pgpartitioner",
     Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
     libraryDependencies ++= Seq(
-      "org.apache.spark" %% "spark-core" % sparkV3,
-      "org.apache.spark" %% "spark-sql"  % sparkV3
-    )
+      "org.apache.spark" %% "spark-core"   % sparkV3 % "provided",
+      "org.apache.spark" %% "spark-sql"    % sparkV3 % "provided",
+      "com.typesafe"      % "config"       % "1.4.2"
+    ),
+
+    assembly / mainClass := Some("pgpartitioner.MainPartitioner"),
+    assembly / assemblyMergeStrategy := {
+      case x if x.endsWith("module-info.class")     => MergeStrategy.discard
+      case x if x == "META-INF/MANIFEST.MF"         => MergeStrategy.discard
+      case x if x.startsWith("META-INF/")           => MergeStrategy.discard
+      case _                                        => MergeStrategy.first
+    }
   )
   .dependsOn(dataparserModule, annotationModule, exportModule, utils)
 

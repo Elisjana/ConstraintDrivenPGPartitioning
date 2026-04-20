@@ -82,8 +82,8 @@ object ReasoningMetrics {
       nodesPath: String,
       edgesPath: String
   ): GraphCounts = {
-    val nodesDf = spark.read.parquet(nodesPath)
-    val edgesDf = spark.read.parquet(edgesPath)
+    val nodesDf = spark.read.format("parquet").load(nodesPath)
+    val edgesDf = spark.read.format("parquet").load(edgesPath)
 
     GraphCounts(
       nodeCount = safeCount(nodesDf),
@@ -100,10 +100,10 @@ object ReasoningMetrics {
       dstPartitionCol: String,
       partitionId: Int
   ): GraphCounts = {
-    val nodesDf = spark.read.parquet(nodesPath)
+    val nodesDf = spark.read.format("parquet").load(nodesPath)
       .filter(col(nodePartitionCol) === partitionId)
 
-    val edgesDf = spark.read.parquet(edgesPath)
+    val edgesDf = spark.read.format("parquet").load(edgesPath)
       .filter(col(srcPartitionCol) === partitionId && col(dstPartitionCol) === partitionId)
 
     GraphCounts(
@@ -117,7 +117,7 @@ object ReasoningMetrics {
       nodesPath: String,
       nodeLabelCol: String
   ): Set[String] = {
-    spark.read.parquet(nodesPath)
+    spark.read.format("parquet").load(nodesPath)
       .select(col(nodeLabelCol))
       .distinct()
       .collect()
@@ -131,7 +131,7 @@ object ReasoningMetrics {
       edgesPath: String,
       relTypeCol: String
   ): Set[String] = {
-    spark.read.parquet(edgesPath)
+    spark.read.format("parquet").load(edgesPath)
       .select(col(relTypeCol))
       .distinct()
       .collect()
@@ -174,14 +174,14 @@ object ReasoningMetrics {
     } else if (lower.endsWith(".csv")) {
       spark.read.option("header", "true").csv(path)
     } else if (lower.endsWith(".parquet")) {
-      spark.read.parquet(path)
+      spark.read.format("parquet").load(path)
     } else {
       try {
         spark.read.option("multiLine", "true").json(path)
       } catch {
         case _: Throwable =>
           try {
-            spark.read.parquet(path)
+            spark.read.format("parquet").load(path)
           } catch {
             case _: Throwable =>
               spark.read.option("header", "true").csv(path)

@@ -71,8 +71,8 @@ object ShinerRunner {
 
     Seq(gPath, ggdFolder, finalOutputPath).foreach(p => fs.mkdirs(new HadoopPath(p)))
 
-    val nodesFull = spark.read.parquet(cfg.nodesFinalParquet)
-    val relsFull = spark.read.parquet(cfg.relsFinalParquet)
+    val nodesFull = spark.read.format("parquet").load(cfg.nodesFinalParquet)
+    val relsFull = spark.read.format("parquet").load(cfg.relsFinalParquet)
 
     val (nodesFiltered, relsFiltered) = if (isWholeDataset) {
       println(s"--- MODE: WHOLE DATASET ---")

@@ -1,6 +1,0 @@
-{"srcSid":"gM:f12ec4fb","dstSid":"gM:ffb7a5b6","rel_Type":"KNOWS","weight":12}
-{"srcSid":"gM:4765da23","dstSid":"gM:f12ec4fb","rel_Type":"HAS_MEMBER","weight":1}
-{"srcSid":"gM:2be400a8","dstSid":"gM:ad8a4064","rel_Type":"HAS_MODERATOR","weight":4}
-{"srcSid":"gM:f5ea86d1","dstSid":"gM:38c90337","rel_Type":"HAS_TAG","weight":10}
-{"srcSid":"gM:8a079cd5","dstSid":"gM:ad8a4064","rel_Type":"HAS_MEMBER","weight":6}
-{"srcSid":"gM:38c90337","dstSid":"gM:d482722d","rel_Type":"HAS_MODERATOR","weight":3}

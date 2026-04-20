@@ -1,4 +1,0 @@
-{"srcSid":"gM:4765da23","dstSid":"gM:ffb7a5b6","rel_Type":"HAS_MODERATOR","weight":4}
-{"srcSid":"gM:ad8a4064","dstSid":"gM:e5fefa2d","rel_Type":"IS_LOCATED_IN","weight":3}
-{"srcSid":"gM:f7fef3d2","dstSid":"gM:e3125b48","rel_Type":"HAS_MEMBER","weight":1}
-{"srcSid":"gM:ffb7a5b6","dstSid":"gM:ad8a4064","rel_Type":"KNOWS","weight":48}

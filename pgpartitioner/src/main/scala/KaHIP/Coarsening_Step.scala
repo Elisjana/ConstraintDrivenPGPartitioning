@@ -32,14 +32,11 @@ object Coarsening {
     }*/
 
     val conf: Config = {
-        val baseDir = System.getProperty("user.dir")
-        val file    = new File(baseDir + "/../conf/application.conf")
-        println(s"Loading config from: ${file.getAbsolutePath}, exists=${file.exists()}")
-        if (!file.exists()) {
-            throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
-        }
-        ConfigFactory.parseFile(file).resolve()
+        val config = ConfigFactory.load("application.conf").resolve()
+        println("Loaded!") 
+        config
     }
+    
 
     val rootDir = conf.getString("paths.rootDir")
     val outSuperNodesParquet = s"$outBase/coarsened_nodes_parquet"
@@ -56,6 +53,16 @@ object Coarsening {
 
     val nodesDf = spark.read.parquet(nodesParquetPath)
     val relsDf  = spark.read.parquet(relsParquetPath)
+
+    /*val nodesDf = spark.read
+      .option("mergeSchema", "false")
+      .parquet(nodesParquetPath)
+
+    val relsDf = spark.read
+      .option("mergeSchema", "false")
+      .parquet(relsParquetPath)*/
+
+
 
     println("[COARSEN] Nodes schema:")
     nodesDf.printSchema()
@@ -249,7 +256,10 @@ object Coarsening {
     * METIS fmt=11 line for vertex i:
     *   vw  nbr1 ew1  nbr2 ew2 ...
     */
-  def writeMetisGraphLarge(
+
+
+
+  /*def writeMetisGraphLarge(
       spark: SparkSession,
       edgesDf: DataFrame,
       vertexWeightsDf: DataFrame,
@@ -321,5 +331,87 @@ object Coarsening {
       pw.close()
     }
     println(s"[METIS] Wrote METIS graph (vertex+edge weights) to: ${outFile.getAbsolutePath} (n=$nVertices, m=$mEdges)")
+  }*/
+
+  def writeMetisGraphLarge(
+      spark: SparkSession,
+      edgesDf: DataFrame,
+      vertexWeightsDf: DataFrame,
+      nVertices: Long,
+      outFile: File,
+      shuffleParts: Int
+  ): Unit = {
+    import spark.implicits._
+
+    require(nVertices > 0, s"nVertices must be > 0, got $nVertices")
+    if (outFile.getParentFile != null && !outFile.getParentFile.exists()) outFile.getParentFile.mkdirs()
+
+    spark.conf.set("spark.sql.shuffle.partitions", shuffleParts.toString)
+
+    val cleanEdges = edgesDf
+      .select(
+        col("uId").cast("long").as("u"),
+        col("vId").cast("long").as("v"),
+        col("weight").cast("long").as("w")
+      )
+      .filter($"u".between(1L, nVertices) && $"v".between(1L, nVertices))
+      .filter($"u" =!= $"v")
+      .withColumn("a", least($"u", $"v"))
+      .withColumn("b", greatest($"u", $"v"))
+      .select($"a".as("u"), $"b".as("v"), $"w")
+
+    val mEdges = cleanEdges.count()
+
+    val adjPairs = cleanEdges.select($"u".as("src"), $"v".as("nbr"), $"w")
+      .union(cleanEdges.select($"v".as("src"), $"u".as("nbr"), $"w"))
+
+    val summed = adjPairs
+      .groupBy($"src", $"nbr")
+      .agg(sum($"w").as("w"))
+
+    val adjLines = summed
+      .groupBy($"src")
+      .agg(sort_array(collect_list(struct($"nbr", $"w"))).as("pairs"))
+      .select(
+        $"src".cast("long").as("src"),
+        expr("concat_ws(' ', transform(pairs, x -> concat(x.nbr, ' ', x.w)))").as("nbrLine")
+      )
+
+    val vW = vertexWeightsDf
+      .select(col("vid").cast("long").as("src"), col("vw").cast("long").as("vw"))
+      .dropDuplicates("src")
+
+    val allV = spark.range(1L, nVertices + 1L).toDF("src")
+
+    // This collects the data safely into the Driver memory
+    val rows = allV
+      .join(vW, Seq("src"), "left")
+      .join(adjLines, Seq("src"), "left")
+      .na.fill(1L, Seq("vw"))
+      .na.fill("", Seq("nbrLine"))
+      .orderBy($"src".asc)
+      .collect()
+
+    val pw = new PrintWriter(outFile)
+    try {
+      // Header: nVertices mEdges fmt (11 = vertex weights + edge weights)
+      pw.println(s"$nVertices $mEdges 11")
+      
+      rows.foreach { r =>
+        val vw = r.getAs[Long]("vw")
+        val nbrLine = r.getAs[String]("nbrLine")
+        if (nbrLine == null || nbrLine.trim.isEmpty) {
+          pw.println(s"$vw")
+        } else {
+          pw.println(s"$vw $nbrLine")
+        }
+      }
+    } finally {
+      pw.close()
+    }
+    println(s"[METIS] Wrote METIS graph to: ${outFile.getAbsolutePath} (n=$nVertices, m=$mEdges)")
   }
+
+
+
 }

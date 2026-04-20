@@ -3,7 +3,7 @@ set -euo pipefail
 set -x
  
 NEO4J_HOME="$HOME/neo4j-community-4.4.12"
-DATASET="$HOME/ConstraintDrivenPGPartitioning/datasets/LDBC_SAMPLE_BASED"
+DATASET="$HOME/ConstraintDrivenPGPartitioning/datasets/LDBC"
 
 NEO4J_DB="neo4j"
 NEO4J_USER="neo4j"
@@ -66,4 +66,25 @@ fi
 
 # 5) The import has been successfully completed!
 echo "IMPORT DONE"
+
+
+# 6) Start Neo4j
+echo "Starting Neo4j..."
+"$NEO4J_HOME/bin/neo4j" start
+
+# 7) Wait for Neo4j to be ready
+echo "Waiting for Neo4j to be ready..."
+for i in $(seq 1 30); do
+  if curl -s http://localhost:7574 > /dev/null 2>&1; then
+    echo "Neo4j is ready!"
+    break
+  fi
+  echo "Still waiting... ($i/30)"
+  sleep 2
+done
+
+# 8) Verify
+"$NEO4J_HOME/bin/neo4j" status
+echo "Neo4j browser available at: http://localhost:7574/browser/"
+echo "Bolt connection: bolt://localhost:8687"
 

@@ -1,7 +1,0 @@
-timestamp,mode,runtimeSeconds,inputNodes,inputEdges,outputNodes,outputEdges,newNodes,newEdges,nodeGrowthPercent,edgeGrowthPercent,reasoningExitCode,closureComputed,closureSource
-2026-03-24 15:57:41,whole_dataset,97.516,796,1515,1073,1784,277,269,34.7990,17.7558,0,true,shiner_output:/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/whole_graph/shiner_output
-2026-03-24 16:00:39,per_partition:0,19.938,0,0,0,0,0,0,0.0000,0.0000,0,true,shiner_output:/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/part=0/shiner_output:partition=0
-2026-03-24 16:01:45,per_partition:1,65.348,340,1061,340,1043,0,-18,0.0000,-1.6965,0,true,shiner_output:/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/part=1/shiner_output:partition=1
-2026-03-24 16:02:05,per_partition:2,18.090,0,0,0,0,0,0,0.0000,0.0000,0,true,shiner_output:/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/part=2/shiner_output:partition=2
-2026-03-24 16:03:27,per_partition:3,80.651,456,454,742,741,286,287,62.7193,63.2159,0,true,shiner_output:/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/part=3/shiner_output:partition=3
-2026-03-24 16:03:27,per_partition_total,184.027,796,1515,1082,1784,286,269,35.9296,17.7558,0,true,aggregated_partition_runs

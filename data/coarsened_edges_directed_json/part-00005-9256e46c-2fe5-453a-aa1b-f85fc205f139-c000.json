@@ -1,9 +1,0 @@
-{"srcSid":"gM:ad8a4064","dstSid":"gM:f9ed151e","rel_Type":"HAS_INTEREST","weight":82}
-{"srcSid":"gM:c2af88c8","dstSid":"gM:8a079cd5","rel_Type":"WORKS_AT","weight":11}
-{"srcSid":"gM:584ddc3d","dstSid":"gM:8a079cd5","rel_Type":"WORKS_AT","weight":4}
-{"srcSid":"gM:e3125b48","dstSid":"gM:38c90337","rel_Type":"WORKS_AT","weight":16}
-{"srcSid":"gM:8a079cd5","dstSid":"gM:71326e60","rel_Type":"HAS_MODERATOR","weight":4}
-{"srcSid":"gM:e5fefa2d","dstSid":"gM:ad8a4064","rel_Type":"WORKS_AT","weight":1}
-{"srcSid":"gM:b15ce389","dstSid":"gM:2be400a8","rel_Type":"HAS_INTEREST","weight":4}
-{"srcSid":"gM:8a079cd5","dstSid":"gM:38c90337","rel_Type":"HAS_CREATOR","weight":18}
-{"srcSid":"gM:77aa2b5c","dstSid":"gM:38c90337","rel_Type":"IS_LOCATED_IN","weight":2}

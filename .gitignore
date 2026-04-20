@@ -75,3 +75,37 @@ venv/
 reasoning_shiner/
 *.parquet
 *.log
+
+
+# =========================
+# .py FILES → ignore everything
+# =========================
+**/plot_annotation.py
+**/plot_pgpartitioner.py
+**/plot_reasoning.py
+
+
+
+# =========================
+# .sh FILES → ignore everything
+# =========================
+**/cleanup-root.sh
+**/run_java8_local.sh
+**/run_java8_shiner_spark.sh
+**/run_java8.sh
+
+**/run_java11_exporter_spark.sh
+**/run_java11_local.sh
+**/run_java11_pgpartitioner.sh
+**/run_java11_spark.sh
+**/run_java11.sh
+
+**/run_shiner.sh
+
+
+
+# =========================
+# Data SAMPLES → ignore everything
+# =========================
+**/sample_ldbc.py
+**/start-worker.sh

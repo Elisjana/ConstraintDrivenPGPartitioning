@@ -1,8 +1,0 @@
-{"srcSid":"gM:f12ec4fb","dstSid":"gM:c2af88c8","rel_Type":"KNOWS","weight":5}
-{"srcSid":"gM:ad8a4064","dstSid":"gM:c2af88c8","rel_Type":"KNOWS","weight":36}
-{"srcSid":"gM:584ddc3d","dstSid":"gM:38c90337","rel_Type":"IS_LOCATED_IN","weight":4}
-{"srcSid":"gM:71326e60","dstSid":"gM:38c90337","rel_Type":"HAS_TYPE","weight":1}
-{"srcSid":"gM:afb669d3","dstSid":"gM:ad8a4064","rel_Type":"KNOWS","weight":1}
-{"srcSid":"gM:f9ed151e","dstSid":"gM:8a079cd5","rel_Type":"HAS_TAG","weight":30}
-{"srcSid":"gM:4765da23","dstSid":"gM:8a079cd5","rel_Type":"IS_LOCATED_IN","weight":79}
-{"srcSid":"gM:8a079cd5","dstSid":"gM:d482722d","rel_Type":"HAS_MODERATOR","weight":3}

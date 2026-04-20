@@ -96,7 +96,7 @@ object Main {
 
   def main(args: Array[String]): Unit = {
 
-    val conf: TSConfig = {
+    /*val conf: TSConfig = {
       val cwd = new File(System.getProperty("user.dir"))
       val pathRoot = new File(cwd, "conf/application.conf")
       val pathModule = new File(cwd, "../conf/application.conf")
@@ -108,16 +108,32 @@ object Main {
         throw new RuntimeException(s"CRITICAL: application.conf not found at ${configFile.getAbsolutePath}")
       }
       ConfigFactory.parseFile(configFile).resolve()
+    }*/
+
+    val conf: TSConfig = {
+        val config = ConfigFactory.load("application.conf").resolve()
+        
+        println("[DEBUG] Successfully loaded application.conf from JAR resources.")
+        
+        config // The return value
     }
 
-    val master = conf.getString("sparkParquet.master")
 
-    val spark = SparkSession.builder()
+    /*val spark = SparkSession.builder()
       .appName("shinerModule")
-      .master(master)
+      //.master(master)
       .config("spark.sql.ui.retainedExecutions", "0")
       .config("spark.ui.enabled", "false")
-      .getOrCreate()
+      .getOrCreate()*/
+
+      val spark = SparkSession.builder()
+        .appName("shinerModule")
+        .config("spark.sql.ui.retainedExecutions", "0")
+        .config("spark.ui.enabled", "false")
+        .config("spark.sql.sources.useV1SourceList", "parquet,csv,json,orc,text")  // ← ADD THIS
+        .getOrCreate()
+
+
 
     try {
       val executionMode = if (conf.hasPath("shiner.mode")) conf.getString("shiner.mode") else "per_partition"
@@ -223,7 +239,7 @@ object Main {
           tryWriteComparison(runRoot, experimentsRoot)
 
         case "per_partition" =>
-          val maxPartRow = spark.read.parquet(nodesInputPath)
+          val maxPartRow = spark.read.format("parquet").load(nodesInputPath) //spark.read.parquet(nodesInputPath)
             .select(max(col(nodePartCol)))
             .collect()
 
