@@ -27,7 +27,6 @@ ThisBuild / resolvers += Resolver.mavenCentral
 lazy val java11Settings = Seq(
   scalaVersion := scala212,
   javacOptions ++= Seq("-source", "11", "-target", "11"),
-  scalacOptions += "-target:jvm-11",
 
   Compile / run / fork := true,
   Test / fork := true
@@ -105,10 +104,16 @@ lazy val dataparserModule = (project in file("dataparserModule"))
       "org.apache.spark" %% "spark-sql"  % sparkV3 % "provided",
         "com.lihaoyi"      %% "ujson"      % "3.2.0",
         //"org.neo4j" % "neo4j-connector-apache-spark_2.12" % "4.1.2",
+        "org.scala-lang.modules" %% "scala-parser-combinators" % "1.1.2",
+        "org.roaringbitmap" % "RoaringBitmap" % "1.3.0",
         "com.typesafe" % "config" % "1.4.2"
       ),
 
-      // In build.sbt, inside your annotationModule project settings:
+      // Neo4j Spark Connector JAR (parallel multi-session reads)
+      Compile / unmanagedJars += file(
+        "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/external-jars/neo4j-connector-apache-spark_2.12-4.1.2_for_spark_3.jar"
+      ),
+
       assembly / assemblyMergeStrategy := {
           case PathList("javax", "xml", _*)             => MergeStrategy.first
           case PathList("javax", "inject", _*)          => MergeStrategy.first
@@ -116,8 +121,10 @@ lazy val dataparserModule = (project in file("dataparserModule"))
           case PathList("com", "sun", "activation", _*) => MergeStrategy.first
           case PathList("org", "aopalliance", _*)       => MergeStrategy.first
           case PathList("org", "apache", "commons", "collections", _*) => MergeStrategy.first
+          // Neo4j connector bundles its own driver + reactive-streams — take first for all
+          case PathList("org", "neo4j", _*)             => MergeStrategy.first
+          case PathList("org", "reactivestreams", _*)   => MergeStrategy.first
           case "module-info.class"                      => MergeStrategy.discard
-          case PathList("org", "apache", "spark", "unused", _*) => MergeStrategy.first
           case "git.properties"                         => MergeStrategy.discard
           case PathList("META-INF", xs @ _*) => xs match {
             case "MANIFEST.MF" :: Nil => MergeStrategy.discard
@@ -125,9 +132,7 @@ lazy val dataparserModule = (project in file("dataparserModule"))
             case _                    => MergeStrategy.discard
           }
           case "reference.conf" => MergeStrategy.concat
-          case x =>
-            val old = (assembly / assemblyMergeStrategy).value
-            old(x)
+          case _                => MergeStrategy.first
         }
 
     )
@@ -135,29 +140,6 @@ lazy val dataparserModule = (project in file("dataparserModule"))
 
 
 
-
-
-lazy val exportModule = (project in file("exportModule"))
-  .settings(commonSettings)
-  .settings(java11Settings)
-  .settings(
-    name := "exportModule",
-    Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
-    libraryDependencies ++= Seq(
-      "org.apache.spark" %% "spark-core" % sparkV3 % "provided",
-      "org.apache.spark" %% "spark-sql"  % sparkV3 % "provided",
-      "com.typesafe"      % "config"     % "1.4.3"
-    ),
-    Compile / unmanagedJars += file(
-      "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/external-jars/neo4j-connector-apache-spark_2.12-4.1.2_for_spark_3.jar"
-    ),
-    assembly / assemblyMergeStrategy := {
-      case PathList("META-INF", _*) => MergeStrategy.discard
-      case "reference.conf"         => MergeStrategy.concat
-      case _                        => MergeStrategy.first
-    }
-  )
-  .dependsOn(utils)
 
 
 
@@ -222,7 +204,27 @@ lazy val pgpartitioner = (project in file("pgpartitioner"))
       case _                                        => MergeStrategy.first
     }
   )
-  .dependsOn(dataparserModule, annotationModule, exportModule, utils)
+  .dependsOn(dataparserModule, annotationModule, utils)
+
+lazy val benchmark = (project in file("benchmark"))
+  .settings(commonSettings)
+  .settings(java11Settings)
+  .settings(
+    name := "benchmark",
+    Compile / mainClass := Some("benchmark.BenchmarkMain"),
+    Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
+    libraryDependencies ++= Seq(
+      "org.apache.spark" %% "spark-core" % sparkV3 % "provided",
+      "org.apache.spark" %% "spark-sql"  % sparkV3 % "provided",
+      "com.typesafe"      % "config"     % "1.4.3"
+    ),
+    assembly / mainClass := Some("benchmark.BenchmarkMain"),
+    assembly / assemblyMergeStrategy := {
+      case PathList("META-INF", _*) => MergeStrategy.discard
+      case "reference.conf"         => MergeStrategy.concat
+      case _                        => MergeStrategy.first
+    }
+  )
 
 lazy val root = (project in file("."))
   .settings(
@@ -231,4 +233,4 @@ lazy val root = (project in file("."))
     Compile / unmanagedResourceDirectories += (ThisBuild / baseDirectory).value / "conf",
     publish / skip := true
   )
-  .aggregate(utils, dataparserModule, annotationModule, exportModule, shinerModule, pgpartitioner)
+  .aggregate(utils, dataparserModule, annotationModule, shinerModule, pgpartitioner, benchmark)

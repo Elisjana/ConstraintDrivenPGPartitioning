@@ -4,6 +4,9 @@ import org.apache.spark.sql.SparkSession
 import com.typesafe.config.{ConfigFactory, Config => TSConfig}
 import org.apache.spark.sql.functions.{max, col}
 import java.io.File
+import java.util.concurrent.{Executors, ConcurrentLinkedQueue}
+import scala.concurrent.{Future, Await, ExecutionContext}
+import scala.concurrent.duration.Duration
 
 object Main {
 
@@ -138,45 +141,64 @@ object Main {
     try {
       val executionMode = if (conf.hasPath("shiner.mode")) conf.getString("shiner.mode") else "per_partition"
 
-      val nodesInputPath = conf.getString("shiner.nodesFinalParquet")
-      val edgesInputPath = conf.getString("shiner.relsFinalParquet")
-      val baseOutDir     = conf.getString("shiner.outDir")
+      // FIX: use separate parquets per mode:
+      //   per_partition  → final parquets  (intra-partition edges only, with partition column)
+      //   whole_dataset  → whole parquets  (ALL edges unfiltered, no partition column)
+      val (nodesInputPath, edgesInputPath) = executionMode match {
+        case "whole_dataset" =>
+          (conf.getString("shiner.nodesWholeParquet"), conf.getString("shiner.relsWholeParquet"))
+        case _ =>
+          (conf.getString("shiner.nodesFinalParquet"), conf.getString("shiner.relsFinalParquet"))
+      }
+
+      // Edge types stored in reversed direction in the parquet that must be flipped for sHINER
+      val edgeTypesToReverse: Set[String] =
+        if (conf.hasPath("shiner.edgeTypesToReverse"))
+          conf.getStringList("shiner.edgeTypesToReverse").toArray.map(_.toString).toSet
+        else Set("HAS_CREATOR")
+
+      println(s"[INFO] Mode=$executionMode  nodes=$nodesInputPath")
+      println(s"[INFO] Edge types to reverse: ${edgeTypesToReverse.mkString(", ")}")
+
+      val baseOutDir = conf.getString("shiner.outDir")
 
       val experimentsRoot = s"$baseOutDir/experiments"
       val runsRoot        = s"$experimentsRoot/runs"
       ensureDir(experimentsRoot)
       ensureDir(runsRoot)
 
-      val runId    = resolveExperimentRunId(executionMode, runsRoot)
-      val runRoot  = s"$runsRoot/$runId"
+      val runId   = resolveExperimentRunId(executionMode, runsRoot)
+      val runRoot = s"$runsRoot/$runId"
       ensureDir(runRoot)
 
-      val nodePartCol    = conf.getString("shiner.nodePartCol")
-      val srcPartCol     = conf.getString("shiner.srcPartCol")
-      val dstPartCol     = conf.getString("shiner.dstPartCol")
-      val nodeLabelCol   = conf.getString("shiner.nodeLabelCol")
-      val relTypeCol     = conf.getString("shiner.relTypeCol")
+      val nodePartCol  = conf.getString("shiner.nodePartCol")
+      val srcPartCol   = conf.getString("shiner.srcPartCol")
+      val dstPartCol   = conf.getString("shiner.dstPartCol")
+      val nodeLabelCol = conf.getString("shiner.nodeLabelCol")
+      val relTypeCol   = conf.getString("shiner.relTypeCol")
 
       val nodeLabels = ReasoningMetrics.distinctNodeLabels(spark, nodesInputPath, nodeLabelCol)
       val edgeLabels = ReasoningMetrics.distinctEdgeLabels(spark, edgesInputPath, relTypeCol)
 
       def getCfg(mode: String, partId: Int, actualRunOutDir: String) = ShinerRunner.Config(
-        mode              = mode,
-        partition         = partId,
-        nodesFinalParquet = nodesInputPath,
-        relsFinalParquet  = edgesInputPath,
-        outDir            = actualRunOutDir,
-        shinerHome        = conf.getString("shiner.shinerHome"),
-        shinerJarName     = conf.getString("shiner.shinerJarName"),
-        constraintsJsonl  = conf.getString("shiner.constraintsJsonl"),
-        nodeIdCol         = conf.getString("shiner.nodeIdCol"),
-        nodePartCol       = conf.getString("shiner.nodePartCol"),
-        nodeLabelCol      = Some(nodeLabelCol),
-        nodePropsCol      = Some(conf.getString("shiner.nodePropsCol")),
-        srcIdCol          = conf.getString("shiner.srcIdCol"),
-        dstIdCol          = conf.getString("shiner.dstIdCol"),
-        relTypeCol        = Some(relTypeCol),
-        relPropsCol       = Some(conf.getString("shiner.relPropsCol"))
+        mode                = mode,
+        partition           = partId,
+        nodesFinalParquet   = nodesInputPath,
+        relsFinalParquet    = edgesInputPath,
+        outDir              = actualRunOutDir,
+        shinerHome          = conf.getString("shiner.shinerHome"),
+        shinerJarName       = conf.getString("shiner.shinerJarName"),
+        constraintsJsonl    = conf.getString("shiner.constraintsJsonl"),
+        nodeIdCol           = conf.getString("shiner.nodeIdCol"),
+        nodePartCol         = conf.getString("shiner.nodePartCol"),
+        nodeLabelCol        = Some(nodeLabelCol),
+        nodePropsCol        = Some(conf.getString("shiner.nodePropsCol")),
+        srcIdCol            = conf.getString("shiner.srcIdCol"),
+        dstIdCol            = conf.getString("shiner.dstIdCol"),
+        relTypeCol          = Some(relTypeCol),
+        relPropsCol         = Some(conf.getString("shiner.relPropsCol")),
+        edgeTypesToReverse  = edgeTypesToReverse,
+        ggdBatchSize        = if (conf.hasPath("shiner.ggdBatchSize")) conf.getInt("shiner.ggdBatchSize") else 50
       )
 
       executionMode match {
@@ -198,7 +220,7 @@ object Main {
           val startNs = System.nanoTime()
 
           val cfg = getCfg("whole_dataset", 0, actualRunOutDir)
-          ShinerRunner.run(spark, cfg)
+          val shinerExit = ShinerRunner.run(spark, cfg)
 
           val endNs = System.nanoTime()
           val runtimeSeconds = (endNs - startNs).toDouble / 1e9
@@ -216,7 +238,7 @@ object Main {
             runtimeSeconds = runtimeSeconds,
             before = before,
             after = afterResult.after,
-            exitCode = 0,
+            exitCode = shinerExit,
             closureComputed = afterResult.closureComputed,
             closureSource = afterResult.closureSource
           )
@@ -239,12 +261,75 @@ object Main {
           tryWriteComparison(runRoot, experimentsRoot)
 
         case "per_partition" =>
-          val maxPartRow = spark.read.format("parquet").load(nodesInputPath) //spark.read.parquet(nodesInputPath)
+          val maxPartRow = spark.read.format("parquet").load(nodesInputPath)
             .select(max(col(nodePartCol)))
             .collect()
 
           val maxPartition =
             if (maxPartRow.head.get(0) != null) maxPartRow.head.getInt(0) else 0
+
+          val parallelism = if (conf.hasPath("shiner.parallelism")) conf.getInt("shiner.parallelism") else 2
+          println(s"[INFO] Running ${ maxPartition + 1 } partitions with parallelism=$parallelism")
+
+          val partitionRoot = s"$runRoot/partition"
+          val totalRoot     = s"$partitionRoot/total"
+          ensureDir(partitionRoot)
+          ensureDir(totalRoot)
+
+          // FIX: parallel partition processing — run `parallelism` partitions concurrently
+          val executor = Executors.newFixedThreadPool(parallelism)
+          implicit val ec = ExecutionContext.fromExecutor(executor)
+
+          // Thread-safe results collection
+          case class PartResult(
+            p: Int,
+            runtimeSeconds: Double,
+            before: ReasoningMetrics.GraphCounts,
+            afterResult: ReasoningMetrics.AfterCountsResult,
+            shinerExit: Int
+          )
+          val resultQueue = new ConcurrentLinkedQueue[PartResult]()
+
+          val futures = (0 to maxPartition).map { p =>
+            Future {
+              val actualRunOutDir = baseOutDir
+              val shinerOutputDir = s"$baseOutDir/part=$p/shiner_output"
+
+              val before = ReasoningMetrics.countPartitionInputGraph(
+                spark = spark,
+                nodesPath = nodesInputPath,
+                edgesPath = edgesInputPath,
+                nodePartitionCol = nodePartCol,
+                srcPartitionCol = srcPartCol,
+                dstPartitionCol = dstPartCol,
+                partitionId = p
+              )
+
+              val startNs    = System.nanoTime()
+              val cfg        = getCfg("per_partition", p, actualRunOutDir)
+              val shinerExit = ShinerRunner.run(spark, cfg)
+              val endNs      = System.nanoTime()
+              val runtimeSeconds = (endNs - startNs).toDouble / 1e9
+
+              val afterResult = ReasoningMetrics.resolveAfterCountsFromShinerOutput(
+                spark = spark,
+                shinerOutputDir = shinerOutputDir,
+                nodeLabels = nodeLabels,
+                edgeLabels = edgeLabels,
+                partitionId = Some(p)
+              )
+
+              resultQueue.add(PartResult(p, runtimeSeconds, before, afterResult, shinerExit))
+            }
+          }
+
+          // Wait for all partitions to complete
+          Await.result(Future.sequence(futures), Duration.Inf)
+          executor.shutdown()
+
+          // Aggregate results in partition order
+          import scala.collection.JavaConverters._
+          val results = resultQueue.asScala.toSeq.sortBy(_.p)
 
           var totalRuntimeSeconds = 0.0
           var totalBeforeNodes    = 0L
@@ -252,65 +337,34 @@ object Main {
           var totalAfterNodes     = 0L
           var totalAfterEdges     = 0L
           var allClosureComputed  = true
+          // FIX: aggregate exit codes — non-zero if any partition failed
+          var aggregatedExitCode  = 0
 
-          val partitionRoot = s"$runRoot/partition"
-          val totalRoot     = s"$partitionRoot/total"
-
-          ensureDir(partitionRoot)
-          ensureDir(totalRoot)
-
-          for (p <- 0 to maxPartition) {
-
-            // SHINER writes to the normal output area, not inside experiments
-            val actualRunOutDir = baseOutDir
-
-            // real output for this partition
-            val shinerOutputDir = s"$baseOutDir/part=$p/shiner_output"
-
-            val before = ReasoningMetrics.countPartitionInputGraph(
-              spark = spark,
-              nodesPath = nodesInputPath,
-              edgesPath = edgesInputPath,
-              nodePartitionCol = nodePartCol,
-              srcPartitionCol = srcPartCol,
-              dstPartitionCol = dstPartCol,
-              partitionId = p
-            )
-
-            val startNs = System.nanoTime()
-
-            val cfg = getCfg("per_partition", p, actualRunOutDir)
-            ShinerRunner.run(spark, cfg)
-
-            val endNs = System.nanoTime()
-            val runtimeSeconds = (endNs - startNs).toDouble / 1e9
-
-            val afterResult = ReasoningMetrics.resolveAfterCountsFromShinerOutput(
-              spark = spark,
-              shinerOutputDir = shinerOutputDir,
-              nodeLabels = nodeLabels,
-              edgeLabels = edgeLabels,
-              partitionId = Some(p)
-            )
-
+          results.foreach { r =>
             val metrics = ReasoningMetrics.computeRunMetrics(
-              mode = s"per_partition:$p",
-              runtimeSeconds = runtimeSeconds,
-              before = before,
-              after = afterResult.after,
-              exitCode = 0,
-              closureComputed = afterResult.closureComputed,
-              closureSource = afterResult.closureSource
+              mode = s"per_partition:${r.p}",
+              runtimeSeconds = r.runtimeSeconds,
+              before = r.before,
+              after = r.afterResult.after,
+              exitCode = r.shinerExit,
+              closureComputed = r.afterResult.closureComputed,
+              closureSource = r.afterResult.closureSource
             )
 
             ReasoningMetrics.appendMetricsCsv(metrics, s"$experimentsRoot/metrics_summary.csv")
 
-            totalRuntimeSeconds += runtimeSeconds
-            totalBeforeNodes += before.nodeCount
-            totalBeforeEdges += before.edgeCount
-            totalAfterNodes += (if (afterResult.closureComputed) afterResult.after.nodeCount else before.nodeCount)
-            totalAfterEdges += (if (afterResult.closureComputed) afterResult.after.edgeCount else before.edgeCount)
-            allClosureComputed = allClosureComputed && afterResult.closureComputed
+            val partKDir = s"$partitionRoot/k_${r.p}"
+            ensureDir(partKDir)
+            ReasoningMetrics.writeMetricsJson(metrics, s"$partKDir/metrics.json")
+            ReasoningMetrics.writeMetricsRowCsv(metrics, s"$partKDir/metrics_row.csv")
+
+            totalRuntimeSeconds += r.runtimeSeconds
+            totalBeforeNodes    += r.before.nodeCount
+            totalBeforeEdges    += r.before.edgeCount
+            totalAfterNodes     += (if (r.afterResult.closureComputed) r.afterResult.after.nodeCount else r.before.nodeCount)
+            totalAfterEdges     += (if (r.afterResult.closureComputed) r.afterResult.after.edgeCount else r.before.edgeCount)
+            allClosureComputed  = allClosureComputed && r.afterResult.closureComputed
+            if (r.shinerExit != 0) aggregatedExitCode = r.shinerExit
           }
 
           val totalMetrics = ReasoningMetrics.computeRunMetrics(
@@ -318,7 +372,7 @@ object Main {
             runtimeSeconds = totalRuntimeSeconds,
             before = ReasoningMetrics.GraphCounts(totalBeforeNodes, totalBeforeEdges),
             after = ReasoningMetrics.GraphCounts(totalAfterNodes, totalAfterEdges),
-            exitCode = 0,
+            exitCode = aggregatedExitCode,
             closureComputed = allClosureComputed,
             closureSource = if (allClosureComputed) "aggregated_partition_runs" else "not_fully_available"
           )

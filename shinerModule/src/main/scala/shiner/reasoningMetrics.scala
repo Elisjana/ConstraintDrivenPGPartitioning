@@ -8,6 +8,7 @@ import java.nio.file.{Files, Path, Paths, StandardOpenOption}
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import scala.collection.JavaConverters._
+import scala.util.Try
 
 object ReasoningMetrics {
 
@@ -36,6 +37,8 @@ object ReasoningMetrics {
     reasoningExitCode: Int,
     closureComputed: Boolean,
     closureSource: String,
+    // Number of GGD violations fixed (= total new facts generated)
+    violationCount: Long,
     timestamp: String
   )
 
@@ -60,6 +63,9 @@ object ReasoningMetrics {
 
     wholeClosureComputed: Boolean,
     partitionClosureComputed: Boolean,
+
+    // How many violations the partitioned approach detected vs whole graph (0-100%)
+    constraintPreservationRatio: Double,
 
     timestamp: String
   )
@@ -142,10 +148,16 @@ object ReasoningMetrics {
 
   private def listImmediateSubdirs(path: Path): Seq[Path] = {
     if (!Files.exists(path) || !Files.isDirectory(path)) return Seq.empty
-    Files.list(path).iterator().asScala
-      .filter(Files.isDirectory(_))
-      .toSeq
-      .sortBy(_.getFileName.toString)
+    // FIX: close the stream to prevent resource leak
+    val stream = Files.list(path)
+    try {
+      stream.iterator().asScala
+        .filter(Files.isDirectory(_))
+        .toSeq
+        .sortBy(_.getFileName.toString)
+    } finally {
+      stream.close()
+    }
   }
 
   private def listDataFilesRecursive(dir: Path): Seq[Path] = {
@@ -509,6 +521,7 @@ object ReasoningMetrics {
       reasoningExitCode = exitCode,
       closureComputed = closureComputed,
       closureSource = closureSource,
+      violationCount = math.max(0L, newNodes + newEdges),
       timestamp = LocalDateTime.now().format(TsFmt)
     )
   }
@@ -540,6 +553,17 @@ object ReasoningMetrics {
         (partitionTotal.newEdges.toDouble / whole.newEdges.toDouble) * 100.0
       }
 
+    // Constraint preservation ratio: fraction of whole-graph violations also
+    // detected and fixed by the partitioned approach (0.0 – 1.0)
+    val wholeViolations     = whole.violationCount.toDouble
+    val partitionViolations = partitionTotal.violationCount.toDouble
+    val constraintPreservationRatio =
+      if (wholeViolations == 0.0) {
+        if (partitionViolations == 0.0) 1.0 else 0.0
+      } else {
+        math.min(1.0, partitionViolations / wholeViolations)
+      }
+
     ComparisonMetrics(
       wholeMode = whole.mode,
       partitionMode = partitionTotal.mode,
@@ -561,6 +585,8 @@ object ReasoningMetrics {
 
       wholeClosureComputed = whole.closureComputed,
       partitionClosureComputed = partitionTotal.closureComputed,
+
+      constraintPreservationRatio = constraintPreservationRatio,
 
       timestamp = LocalDateTime.now().format(TsFmt)
     )
@@ -591,6 +617,7 @@ object ReasoningMetrics {
          |  "edgeClosureRetentionPercent": ${"%.4f".format(cmp.edgeClosureRetentionPercent)},
          |  "wholeClosureComputed": ${cmp.wholeClosureComputed},
          |  "partitionClosureComputed": ${cmp.partitionClosureComputed},
+         |  "constraintPreservationRatio": ${"%.4f".format(cmp.constraintPreservationRatio)},
          |  "timestamp": "${cmp.timestamp}"
          |}
          |""".stripMargin
@@ -612,10 +639,10 @@ object ReasoningMetrics {
     if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
 
     val header =
-      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
+      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed,constraintPreservationRatio\n"
 
     val row =
-      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
+      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed},${"%.4f".format(cmp.constraintPreservationRatio)}\n"
 
     Files.write(
       Paths.get(outputFile),
@@ -634,10 +661,10 @@ object ReasoningMetrics {
     if (parent != null && !Files.exists(parent)) Files.createDirectories(parent)
 
     val header =
-      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed\n"
+      "timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed,constraintPreservationRatio\n"
 
     val row =
-      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed}\n"
+      s"${cmp.timestamp},${cmp.wholeMode},${cmp.partitionMode},${"%.3f".format(cmp.wholeRuntimeSeconds)},${"%.3f".format(cmp.partitionTotalRuntimeSeconds)},${"%.3f".format(cmp.runtimeDifferenceSeconds)},${"%.4f".format(cmp.runtimeRatio)},${cmp.wholeNewNodes},${cmp.partitionTotalNewNodes},${cmp.nodeClosureLoss},${"%.4f".format(cmp.nodeClosureRetentionPercent)},${cmp.wholeNewEdges},${cmp.partitionTotalNewEdges},${cmp.edgeClosureLoss},${"%.4f".format(cmp.edgeClosureRetentionPercent)},${cmp.wholeClosureComputed},${cmp.partitionClosureComputed},${"%.4f".format(cmp.constraintPreservationRatio)}\n"
 
     val path = Paths.get(csvFile)
     val existsAlready = Files.exists(path)
@@ -677,6 +704,7 @@ object ReasoningMetrics {
          |  "reasoningExitCode": ${metrics.reasoningExitCode},
          |  "closureComputed": ${metrics.closureComputed},
          |  "closureSource": "${metrics.closureSource}",
+         |  "violationCount": ${metrics.violationCount},
          |  "timestamp": "${metrics.timestamp}"
          |}
          |""".stripMargin
@@ -782,6 +810,7 @@ object ReasoningMetrics {
       reasoningExitCode = extractLong("reasoningExitCode").toInt,
       closureComputed = extractBoolean("closureComputed"),
       closureSource = extractString("closureSource"),
+      violationCount = Try(extractLong("violationCount")).getOrElse(0L),
       timestamp = extractString("timestamp")
     )
   }

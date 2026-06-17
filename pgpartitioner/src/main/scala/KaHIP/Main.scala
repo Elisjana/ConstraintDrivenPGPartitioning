@@ -4,10 +4,11 @@ import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
 import com.typesafe.config.{Config, ConfigFactory}
 import java.nio.file.Paths
-import java.io.{File, PrintWriter}
+import java.io.{File, FileWriter, PrintWriter}
 import org.apache.spark.storage.StorageLevel
 import java.nio.file.StandardCopyOption
 import org.apache.spark.sql.expressions.Window
+import scala.util.Try
 
 object MainPartitioner {
 
@@ -41,16 +42,18 @@ object MainPartitioner {
       config
     }
 
-    val rootDir          = conf.getString("paths.rootDir")
-    val baseDir          = s"$rootDir/output/neo4jExport"
-    val nodesParquetPath = s"$baseDir/nodes_annotated.parquet"
-    val relsParquetPath  = s"$baseDir/relations_annotated.parquet"
-    val outBase          = s"$rootDir/data"
+    val rootDir              = conf.getString("paths.rootDir")
+    val baseDir              = s"$rootDir/output/neo4jExport"
+    val nodesParquetPath     = s"$baseDir/nodes_annotated.parquet"
+    val relsParquetPath      = s"$baseDir/relations_annotated.parquet"
+    val groupRelsParquetPath = s"$baseDir/annotated_group_relations.parquet"
+    val outBase              = s"$rootDir/data"
     val master           = conf.getString("sparkParquet.master")
 
-    println(s"nodesParquetPath: $nodesParquetPath")
-    println(s"relsParquetPath:  $relsParquetPath")
-    println(s"outBase:          $outBase")
+    println(s"nodesParquetPath:     $nodesParquetPath")
+    println(s"relsParquetPath:      $relsParquetPath")
+    println(s"groupRelsParquetPath: $groupRelsParquetPath")
+    println(s"outBase:              $outBase")
 
 
     /*val vizStatsDir = s"$rootDir/output/partitioner-viz/stats"
@@ -93,17 +96,34 @@ object MainPartitioner {
     val vizScriptDir = s"$rootDir/output/partitioner-viz"
 
     // -----------------------------------------------------------
-    // STEP 1 — COARSENING
+    // STEP 1 — COARSENING  (skipped if cached supergraph exists)
+    // The coarsened graph is k-independent: supernodes and superedges
+    // are determined by annotation groups, not by the number of partitions.
+    // For k=2,4,6,8,10 runs in sequence, only the first run executes
+    // coarsening; subsequent runs reuse the cached files.
+    // Delete the data/ directory to force a full re-run.
     // -----------------------------------------------------------
-    val (_, timeCoarsening) = timed("STEP 1 — Coarsening") {
-      Coarsening.run(
-        spark            = spark,
-        nodesParquetPath = nodesParquetPath,
-        relsParquetPath  = relsParquetPath,
-        outBase          = outBase,
-        k                = k,
-        nodeIdCol        = "node_ID"
-      )
+    val timeCoarsening: Double = {
+      val graphFile    = new File(s"$outBase/coarsened.graph")
+      val idMapParquet = new File(s"$outBase/supernode_idmap_parquet")
+      if (graphFile.exists() && idMapParquet.exists()) {
+        println(s"\n[COARSENING] Cached supergraph found — skipping for k=$k")
+        println(s"[COARSENING] (delete $outBase/coarsened.graph to force re-run)\n")
+        0.0
+      } else {
+        val (_, t) = timed("STEP 1 — Coarsening") {
+          Coarsening.run(
+            spark                = spark,
+            nodesParquetPath     = nodesParquetPath,
+            relsParquetPath      = relsParquetPath,
+            groupRelsParquetPath = groupRelsParquetPath,
+            outBase              = outBase,
+            k                    = k,
+            nodeIdCol            = "node_ID"
+          )
+        }
+        t
+      }
     }
 
     // -----------------------------------------------------------
@@ -112,13 +132,14 @@ object MainPartitioner {
     val kaffpaPath  = new File(conf.getString("kahip.kaffpaPath"))
     val checkerPath = new File(conf.getString("kahip.checkerPath"))
 
+    val kahipImbalance = Try(conf.getDouble("kahip.imbalance")).getOrElse(0.20)
     val kahipCfg = KaHIPConfig(
       kaffpa        = kaffpaPath,
       graphChecker  = if (checkerPath.exists()) Some(checkerPath) else None,
       mode          = "fast",
       k             = k,
       seeds         = Seq(42, 7, 13, 101, 202),
-      imbalance     = 0.05,
+      imbalance     = kahipImbalance,
       mmapIO        = false,
       validateGraph = false,
       extraArgs     = Seq.empty
@@ -176,6 +197,123 @@ object MainPartitioner {
 
     println(s"[KaHIP] Done. Wrote: ${outPart.getAbsolutePath}")
     println(s"[KaHIP] Assignments: ${assignment.length} vertices")
+
+    // -----------------------------------------------------------
+    // STEP 2c — PARTITION METRICS
+    // One pass over the tiny structural superedge list (~1,600 rows).
+    // Computes structural cut, per-partition intra/inter weights,
+    // balance ratio, and edge locality — all on the driver.
+    // -----------------------------------------------------------
+    val structEdgeRows = spark.read
+      .option("mergeSchema", "false")
+      .parquet(s"$outBase/coarsened_edges_undirected_parquet")
+      .select(col("uId").cast("int"), col("vId").cast("int"), col("weight").cast("long"))
+      .collect()
+
+    val partArr    = assignment
+    val nSuper     = partArr.length
+    var structuralCut = 0L
+    val intraW     = Array.fill[Long](k)(0L)
+    val interW     = Array.fill[Long](k)(0L)
+    val totalEdgeW = structEdgeRows.map(_.getLong(2)).sum
+
+    for (r <- structEdgeRows) {
+      val u = r.getInt(0) - 1;  val v = r.getInt(1) - 1;  val w = r.getLong(2)
+      if (u >= 0 && v >= 0 && u < nSuper && v < nSuper) {
+        val pu = partArr(u);  val pv = partArr(v)
+        if (pu >= 0 && pu < k && pv >= 0 && pv < k) {
+          if (pu == pv) { intraW(pu) += w }
+          else { structuralCut += w; interW(pu) += w; interW(pv) += w }
+        }
+      }
+    }
+
+    // Per-partition node weight (using supernodeWeights already loaded in step 2a)
+    val partW = Array.fill[Long](k)(0L)
+    for (i <- partArr.indices) {
+      val p = partArr(i)
+      if (p >= 0 && p < k && i < supernodeWeights.length) partW(p) += supernodeWeights(i)
+    }
+    val totalW   = partW.sum.toDouble
+    val idealW   = totalW / k
+    val maxBalPart = if (idealW == 0.0) 0.0 else partW.map(_ / idealW).max
+    val globalLoc  = if (totalEdgeW == 0) 100.0 else (totalEdgeW - structuralCut).toDouble / totalEdgeW * 100.0
+
+    // Semantic guidance: pure driver, ~1ms
+    val semVidFile = new File(s"$outBase/semantic_vids.csv")
+    val (semTotal, semRespected) = if (semVidFile.exists()) {
+      val lines = scala.io.Source.fromFile(semVidFile).getLines().drop(1).toArray
+      val total = lines.length
+      val resp  = lines.count { line =>
+        val p = line.trim.split(",")
+        if (p.length == 2) Try {
+          val u = p(0).trim.toInt - 1
+          val v = p(1).trim.toInt - 1
+          u >= 0 && v >= 0 && u < partArr.length && v < partArr.length && partArr(u) == partArr(v)
+        }.getOrElse(false) else false
+      }
+      (total, resp)
+    } else (0, 0)
+    val semPct = if (semTotal > 0) semRespected * 100.0 / semTotal else 0.0
+
+    // Print metrics table
+    val tbar = "=" * 72
+    val tsep = "-" * 72
+    println()
+    println(tbar)
+    println(s"  PARTITION QUALITY METRICS  --  k = $k")
+    println(tbar)
+    println("  %-6s  %-13s  %-11s  %-14s  %s".format(
+      "Part", "NodeWeight", "BalRatio", "InterEdgeW", "Locality%"))
+    println(tsep)
+    for (p <- 0 until k) {
+      val bal = if (idealW == 0) 0.0 else partW(p) / idealW
+      val tot = intraW(p) + interW(p)
+      val loc = if (tot == 0) 100.0 else intraW(p).toDouble / tot * 100.0
+      println("  %-6d  %-13d  %-11.4f  %-14d  %.2f%%".format(p, partW(p), bal, interW(p), loc))
+    }
+    println(tsep)
+    println("  %-6s  %-13d  %-11.4f  %-14d  %.2f%%  (global)".format(
+      "TOT", totalW.toLong, maxBalPart, structuralCut, globalLoc))
+    if (semTotal > 0)
+      println("  Semantic guidance: %d/%d pairs co-partitioned (%.1f%%)".format(
+        semRespected, semTotal, semPct))
+    println(tbar)
+    println()
+
+    // Write partition_metrics_k{k}.csv for the visualizer
+    val metricsDir = new File(vizStatsDir)
+    if (!metricsDir.exists()) metricsDir.mkdirs()
+    val metricsFile = new File(vizStatsDir, s"partition_metrics_k$k.csv")
+    val mPw = new PrintWriter(metricsFile, "UTF-8")
+    try {
+      mPw.println("partition,node_weight,ideal_weight,balance_ratio,intra_edge_weight,inter_edge_weight,locality_pct")
+      for (p <- 0 until k) {
+        val bal = if (idealW == 0) 0.0 else partW(p) / idealW
+        val tot = intraW(p) + interW(p)
+        val loc = if (tot == 0) 100.0 else intraW(p).toDouble / tot * 100.0
+        mPw.println("%.0f,%.0f,%.0f,%.6f,%.0f,%.0f,%.2f".format(
+          p.toDouble, partW(p).toDouble, idealW, bal,
+          intraW(p).toDouble, interW(p).toDouble, loc))
+      }
+    } finally mPw.close()
+    println(s"[METRICS] Written: ${metricsFile.getAbsolutePath}")
+
+    // Append structural cut + semantic + global metrics to kahip_summary CSV
+    val summaryFile = new File(s"$vizStatsDir/kahip_summary_k$k.csv")
+    if (summaryFile.exists()) {
+      val apw = new PrintWriter(new FileWriter(summaryFile, true))
+      try {
+        apw.println(s"structural_cut,$structuralCut")
+        apw.println("global_locality_pct,%.2f".format(globalLoc))
+        apw.println("max_balance_ratio,%.6f".format(maxBalPart))
+        if (semTotal > 0) {
+          apw.println(s"semantic_pairs_total,$semTotal")
+          apw.println(s"semantic_pairs_colocated,$semRespected")
+          apw.println("semantic_respect_pct,%.2f".format(semPct))
+        }
+      } finally apw.close()
+    }
 
     // -----------------------------------------------------------
     // STEP 3 — UNCOARSENING
@@ -332,10 +470,12 @@ object MainPartitioner {
     // STEP 6 — BUILD SHINER INPUT
     // -----------------------------------------------------------
     val (_, timeSHINER) = timed("STEP 6 — Build sHINER input & write outputs") {
-      val nodesOutPath    = s"$baseDir/nodes_final.parquet"
-      val relsOutPath     = s"$baseDir/relations_final.parquet"
-      val nodesOutPathCSV = s"$baseDir/nodes_final.csv"
-      val relsOutPathCSV  = s"$baseDir/relations_final.csv"
+      // Save k-specific parquets so the shiner can run for each k independently.
+      // Also overwrite the default nodes_final.parquet (used by legacy runs).
+      val nodesOutPath    = s"$baseDir/nodes_final_k${k}.parquet"
+      val relsOutPath     = s"$baseDir/relations_final_k${k}.parquet"
+      val nodesOutPathCSV = s"$baseDir/nodes_final_k${k}.csv"
+      val relsOutPathCSV  = s"$baseDir/relations_final_k${k}.csv"
 
       val nodesOrigDF = spark.read.parquet(nodesParquetPath)
       val relsOrigDF  = spark.read.parquet(relsParquetPath)
@@ -421,24 +561,51 @@ object MainPartitioner {
     nodesWithPartFixed.unpersist()
     refinedNodesDF.unpersist()
 
-    val totalTime = (System.currentTimeMillis() - totalStart) / 1000.0
+    val totalTime        = (System.currentTimeMillis() - totalStart) / 1000.0
+    val timeKaHIPPhases  = timeCoarsening + timeKaHIP + timeUncoarsening + timeRefinement
+    val W = 58
 
-    println("\n" + "=" * 60)
-    println("  TIMING SUMMARY")
-    println("=" * 60)
+    def row(label: String, secs: Double): String =
+      "  %-36s  %8.2fs".format(label, secs)
+    val sep = "  " + "-" * (W - 2)
+    val bar = "=" * W
 
-    println(f"  Step 1  — Coarsening               : ${timeCoarsening}%.2fs")
-    println(f"  Step 2a — Load supernode weights    : ${timeWeights}%.2fs")
-    println(f"  Step 2b — KaHIP partitioning        : ${timeKaHIP}%.2fs")
-    println(f"  Step 3  — Uncoarsening              : ${timeUncoarsening}%.2fs")
-    println(f"  Step 4  — Refine prep               : ${timeRefinePrep}%.2fs")
-    println(f"  Step 5  — Spark refinement          : ${timeRefinement}%.2fs")
-    println(f"  Step 6  — Build sHINER + write      : ${timeSHINER}%.2fs")
-    println(f"  Step 7  — Visualization             : ${timeViz}%.2fs")
+    println()
+    println(bar)
+    println("  TIMING SUMMARY  --  k = " + k)
+    println(bar)
 
-    println("  " + "-" * 40)
-    println(f"  TOTAL                               : ${totalTime}%.2fs")
-    println("=" * 60 + "\n")
+    println()
+    println("  -- KaHIP ALGORITHM PHASES --")
+    println(row("Coarsening",           timeCoarsening))
+    println(row("Initial Partitioning", timeKaHIP))
+    println(row("Uncoarsening",         timeUncoarsening))
+    println(row("Refinement",           timeRefinement))
+    println(sep)
+    println(row("  KaHIP phases total", timeKaHIPPhases))
+
+    println()
+    println("  -- OTHER STEPS --")
+    println(row("Load supernode weights", timeWeights))
+    println(row("Refine prep",            timeRefinePrep))
+    println(row("Build sHINER + write",   timeSHINER))
+    println(row("Visualization",          timeViz))
+
+    println()
+    println("  -- PARTITION QUALITY --")
+    println("  %-36s  %8d".format("Structural edge-weight cut", structuralCut))
+    println("  %-36s  %7.2f%%".format("Global edge locality", globalLoc))
+    println("  %-36s  %8.4f".format("Max balance ratio", maxBalPart))
+    if (semTotal > 0) {
+      println("  %-36s  %5d / %d  (%.1f%%)".format(
+        "Semantic pairs co-partitioned", semRespected, semTotal, semPct))
+    }
+
+    println()
+    println(bar)
+    println("  %-36s  %8.2fs".format(s"TOTAL  k=$k", totalTime))
+    println(bar)
+    println()
 
     spark.stop()
   }

@@ -40,6 +40,10 @@ spark-*
 
 # Ignore everything inside datasets/
 datasets/LDBC/**
+datasets/CORDIS/**
+datasets/DBLP/**
+datasets/GDELT/**
+
 datasets/LDBC_SAMPLE_DATA/**
 !datasets/LDBC/*.zip
 datasets/LDBC/ldbc_inputs1
@@ -47,6 +51,7 @@ datasets/LDBC/ldbc_inputs2
 datasets/LDBC/ldbc_inputs3
 datasets/LDBC/ldbc_inputs4
 datasets/LDBC/original
+
 neo4j-community-4.4.12-windows.zip
 neo4j-community-4.4.12-*/
 neo4j-*/               
@@ -63,6 +68,7 @@ data/
 # =========================
 output/
 
+
 # =========================
 # EXTERNAL JARS
 # Keep folder, ignore contents
@@ -71,8 +77,11 @@ external-jars/*
 !external-jars/.gitkeep
 
 venv/
+__pycache__/
 
-reasoning_shiner/
+reasoning_shiner
+embeddingModule/
+benchmark/
 *.parquet
 *.log
 
@@ -83,14 +92,21 @@ reasoning_shiner/
 **/plot_annotation.py
 **/plot_pgpartitioner.py
 **/plot_reasoning.py
-
+**/gdelt_extract_v1.py
+**/dblp_extract.py
+**/export_results_excel.py
 
 
 # =========================
 # .sh FILES → ignore everything
 # =========================
 **/cleanup-root.sh
+**/cleanup.sh
+**/clearNeo4jData.sh
+
+
 **/run_java8_local.sh
+**/dblp_extract.sh
 **/run_java8_shiner_spark.sh
 **/run_java8.sh
 
@@ -100,8 +116,18 @@ reasoning_shiner/
 **/run_java11_spark.sh
 **/run_java11.sh
 
-**/run_shiner.sh
+**/run_java11_annotation_spark.sh
+**/run_java11_annotation.sh
 
+**/run_shiner.sh
+**/run_embedding_pipeline_spark.sh
+
+**/run_multi_k_reasoning.sh
+**/run_kahip_baseline.sh
+**/run_metis_baseline.sh
+
+
+**/neo4j_manager.sh
 
 
 # =========================
@@ -109,3 +135,10 @@ reasoning_shiner/
 # =========================
 **/sample_ldbc.py
 **/start-worker.sh
+
+
+# =========================
+# LOG FILES → ignore everything
+# =========================
+**/run.log
+**/output.log

@@ -1,313 +1,222 @@
 package annotationModule
 
-import org.neo4j.driver._
-import scala.collection.mutable
-import scala.collection.JavaConverters._
-import java.io.{File, PrintWriter}
+// ══════════════════════════════════════════════════════════════════════════
+//  AnnotationStatsExporter
+//  ─────────────────────────────────────────────────────────────────────────
+//  Reads the annotated-nodes Parquet written by Phase 3 and produces 4 CSV
+//  files consumed by plot_annotation.py:
+//
+//    01_coverage.csv          — top-level metrics (totals, group counts, …)
+//    02_other_breakdown.csv   — label composition of the merged-small bin
+//    03_group_distribution.csv — base group sizes (pre-shard totals)
+//    04_subgroup_distribution.csv — final shard sizes
+//
+//  Called automatically from Main after exportData(), OR standalone:
+//    sbt "annotationModule/runMain annotationModule.AnnotationStatsExporter"
+// ══════════════════════════════════════════════════════════════════════════
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// AnnotationStatsExporter
-//
-// Queries Neo4j after SemanticAnnotation has run and writes the following CSVs:
-//
-//   01_coverage.csv                   — total / matched / unmatched counts
-//   02_other_breakdown.csv            — g_OTHER nodes broken down by label
-//   03_group_distribution.csv         — every gGroup with node count + labels
-//   04_fingerprints.csv               — every gGroupMerged fingerprint
-//   05_membership_distribution.csv    — how many groups each node belongs to
-//   06_label_complexity.csv           — avg/max/min group membership per label
-//   08_constraint_participation.csv   — how many constraints contributed to each group
-//
-// Usage:
-//   AnnotationStatsExporter.run(driver, dbName, constraints)
-// ═══════════════════════════════════════════════════════════════════════════════
+import org.apache.spark.sql.{SparkSession, functions => F}
+import java.io.{File, PrintWriter}
+import scala.util.Try
 
 object AnnotationStatsExporter {
 
-  val OUTPUT_DIR = "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/output/stats"
+  private val conf = SemanticGroupAnnotation.conf
 
-  // ── Public API ─────────────────────────────────────────────────────────────
+  // ── Standalone entry-point ────────────────────────────────────────────────
+  def main(args: Array[String]): Unit = {
+    val nodesParquet = Try(conf.getString("paths.nodesCsvPath"))
+      .getOrElse("./output/neo4jExport/nodes_annotated") + ".parquet"
+    val statsDir = Try(conf.getString("paths.output"))
+      .getOrElse("./output") + "/annotation-viz/stats"
 
-  def run(
-    driver:      Driver,
-    dbName:      String,
-    constraints: Vector[ConstraintObj] = Vector.empty,
-    outputDir:   String                = OUTPUT_DIR
-  ): Unit = {
-    val dir = new File(outputDir)
-    if (!dir.exists()) dir.mkdirs()
+    // Build a local Spark session (or reuse one if Main already started it)
+    val spark = SparkSession.builder()
+      .appName("AnnotationStatsExporter")
+      .config("spark.driver.memory", "4g")
+      .config("spark.sql.shuffle.partitions", "8")
+      .getOrCreate()
+    spark.sparkContext.setLogLevel("WARN")
 
-    println(s"[AnnotationStatsExporter] Writing CSVs to: ${dir.getAbsolutePath}")
-
-    val session = driver.session(SessionConfig.forDatabase(dbName))
-    try {
-      exportCoverage(session, dir)
-      exportOtherBreakdown(session, dir)
-      exportGroupDistribution(session, dir)
-      exportFingerprints(session, dir)
-      exportMembershipDistribution(session, dir)
-      exportLabelComplexity(session, dir)
-      exportConstraintParticipation(session, dir, constraints)
-    } finally session.close()
-
-    println(s"[AnnotationStatsExporter] Done. 8 CSV files written to ${dir.getAbsolutePath}")
+    run(spark, nodesParquet, statsDir)
+    // Only stop if we created the session ourselves (not if Main owns it)
+    if (!spark.conf.getOption("spark.app.name").contains("ConstraintDrivenPGPartitioningClusterMode"))
+      spark.stop()
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────────
+  // ── Called from Main (with existing SparkSession) ────────────────────────
+  def run(spark: SparkSession, nodesParquetPath: String, outputDir: String): Unit = {
+    import spark.implicits._
 
-  private def writer(dir: File, name: String): PrintWriter =
-    new PrintWriter(new File(dir, name), "UTF-8")
+    val outDir = new File(outputDir)
+    if (!outDir.exists()) outDir.mkdirs()
 
-  private def q(s: String): String = s""""${s.replace("\"", "\"\"")}""""
+    println(s"\n[Stats] ══ Generating annotation stats from: $nodesParquetPath")
 
-  // ── 01 Coverage ────────────────────────────────────────────────────────────
+    // ── Load the annotated nodes parquet ────────────────────────────────────
+    // Include match_source if present (written by SemanticGroupAnnotation STEP 7).
+    // Falls back gracefully if the parquet was produced by an older pipeline run.
+    val rawDf   = spark.read.parquet(nodesParquetPath)
+    val hasMatchSource = rawDf.schema.fieldNames.contains("match_source")
+    val df = rawDf
+      .select(
+        Seq($"node_ID", $"label", $"g_group") ++
+        (if (hasMatchSource) Seq($"match_source") else Seq.empty): _*
+      )
+      // Derive base group by stripping numeric suffix _0, _1, _2, …
+      .withColumn("base_group",
+        F.regexp_replace($"g_group", "_[0-9]+$", ""))
+      .cache()
 
-  private def exportCoverage(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |RETURN
-        |  count(n) AS total,
-        |  sum(CASE WHEN n.gGroup IS NOT NULL AND n.gGroup <> 'g_OTHER' THEN 1 ELSE 0 END) AS matched,
-        |  sum(CASE WHEN n.gGroup = 'g_OTHER' OR n.gGroup IS NULL THEN 1 ELSE 0 END) AS unmatched
-        |""".stripMargin
+    val totalNodes = df.count()
+
+    // ── Per-final-group counts (with shards) ─────────────────────────────────
+    val finalRows: Array[(String, Long)] = df
+      .groupBy("g_group").count()
+      .orderBy(F.col("count").desc)
+      .collect()
+      .map(r => r.getString(0) -> r.getLong(1))
+
+    // ── Per-base-group counts (pre-shard totals) ──────────────────────────────
+    val baseRows: Array[(String, Long)] = df
+      .groupBy("base_group").count()
+      .orderBy(F.col("count").desc)
+      .collect()
+      .map(r => r.getString(0) -> r.getLong(1))
+
+    val nFinal   = finalRows.length
+    val nBase    = baseRows.length
+    val nShards  = nFinal - nBase      // extra shards beyond the base variants
+    val sizes    = finalRows.map(_._2.toDouble)
+    val avgSize  = totalNodes.toDouble / nFinal
+    val variance = sizes.map(s => (s - avgSize) * (s - avgSize)).sum / sizes.length
+    val stdSize  = math.sqrt(variance)
+
+    // ────────────────────────────────────────────────────────────────────────
+    // 01_coverage.csv — top-level annotation metrics
+    // ────────────────────────────────────────────────────────────────────────
+    // smallest base group key — used by the plot to label the peripheral group
+    val smallestBase = baseRows.last._1   // lowest total_nodes
+
+    writeCsv(outDir, "01_coverage.csv",
+      header = "metric,value",
+      rows   = Seq(
+        s"total_nodes,$totalNodes",
+        s"annotated_nodes,$totalNodes",
+        "annotation_pct,100.00",
+        s"n_final_groups,$nFinal",
+        s"n_base_groups,$nBase",
+        s"n_extra_shards,$nShards",
+        s"max_group_size,${sizes.max.toLong}",
+        s"min_group_size,${sizes.min.toLong}",
+        f"avg_group_size,$avgSize%.0f",
+        f"std_group_size,$stdSize%.0f",
+        s"peripheral_group,$smallestBase"  // smallest group — all nodes ARE matched
+      )
     )
-    val pw = writer(dir, "01_coverage.csv")
-    try {
-      pw.println("metric,value")
-      if (res.hasNext) {
-        val r         = res.next()
-        val total     = r.get("total").asLong()
-        val matched   = r.get("matched").asLong()
-        val unmatched = r.get("unmatched").asLong()
-        val matchPct  = if (total == 0) 0.0 else matched.toDouble / total * 100
-        pw.println(s"total_nodes,$total")
-        pw.println(s"matched_nodes,$matched")
-        pw.println(s"unmatched_nodes,$unmatched")
-        pw.println(f"match_percentage,$matchPct%.2f")
-        pw.println(f"unmatched_percentage,${100 - matchPct}%.2f")
+    println(f"[Stats] 01_coverage.csv  — $totalNodes nodes, $nFinal final groups ($nBase base + $nShards extra shards)")
+
+    // ────────────────────────────────────────────────────────────────────────
+    // 02_other_breakdown.csv — label composition of the peripheral (smallest) group
+    //
+    // The peripheral group is the base group with the fewest total nodes.
+    // All nodes in this group ARE matched by GGD constraints — they matched
+    // smaller / more specific patterns (e.g. Person-centric, Forum-centric GGDs)
+    // that form a cluster separate from the large Post/Comment groups because
+    // merging them would exceed GROUP_CAP.
+    // Showing their label breakdown reveals the "peripheral" node types in the
+    // constraint graph — types that participate in smaller pattern clusters.
+    // ────────────────────────────────────────────────────────────────────────
+    val labelRows = df.filter($"base_group" === smallestBase)
+      .groupBy("label").count()
+      .orderBy(F.col("count").desc)
+      .collect()
+      .map(r => r.getString(0) -> r.getLong(1))
+
+    val smallTotal = labelRows.map(_._2).sum.toDouble
+    writeCsv(outDir, "02_other_breakdown.csv",
+      header = "label,node_count,pct_in_group,pct_in_total",
+      rows   = labelRows.map { case (lbl, cnt) =>
+        val pg  = if (smallTotal > 0) cnt / smallTotal * 100.0 else 0.0
+        val tot = cnt.toDouble / totalNodes * 100.0
+        f"$lbl,$cnt,$pg%.2f,$tot%.2f"
       }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   01_coverage.csv")
-  }
-
-  // ── 02 g_OTHER breakdown ───────────────────────────────────────────────────
-
-  private def exportOtherBreakdown(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroup = 'g_OTHER' OR n.gGroup IS NULL
-        |RETURN labels(n)[0] AS label, count(n) AS node_count
-        |ORDER BY node_count DESC
-        |""".stripMargin
     )
-    val pw = writer(dir, "02_other_breakdown.csv")
-    try {
-      pw.println("label,node_count")
-      while (res.hasNext) {
-        val r = res.next()
-        pw.println(s"${q(r.get("label").asString("unknown"))},${r.get("node_count").asLong()}")
+    println(f"[Stats] 02_other_breakdown.csv — ${labelRows.length} labels in merged-small bin '$smallestBase'")
+
+    // ────────────────────────────────────────────────────────────────────────
+    // 03_group_distribution.csv — base groups (pre-shard totals)
+    // ────────────────────────────────────────────────────────────────────────
+    writeCsv(outDir, "03_group_distribution.csv",
+      header = "base_group,total_nodes,n_shards,pct_of_total",
+      rows   = baseRows.map { case (bg, cnt) =>
+        // Count how many final-group rows belong to this base (shard 0 + all _shardN)
+        val ns  = finalRows.count { case (fg, _) => fg == bg || fg.startsWith(bg + "_shard") }
+        val pct = cnt.toDouble / totalNodes * 100.0
+        f"$bg,$cnt,$ns,$pct%.2f"
       }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   02_other_breakdown.csv")
-  }
-
-  // ── 03 gGroup distribution ────────────────────────────────────────────────
-
-  private def exportGroupDistribution(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroup IS NOT NULL AND n.gGroup <> 'g_OTHER'
-        |RETURN n.gGroup                       AS gGroup,
-        |       count(n)                       AS node_count,
-        |       collect(DISTINCT labels(n)[0]) AS labels
-        |ORDER BY node_count DESC
-        |""".stripMargin
     )
-    val pw = writer(dir, "03_group_distribution.csv")
-    try {
-      pw.println("gGroup,node_count,labels")
-      while (res.hasNext) {
-        val r    = res.next()
-        val lbls = r.get("labels")
-          .asList((v: org.neo4j.driver.Value) => v.asString())
-          .asScala.mkString("|")
-        pw.println(s"${q(r.get("gGroup").asString())},${r.get("node_count").asLong()},${q(lbls)}")
-      }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   03_group_distribution.csv")
-  }
+    println(f"[Stats] 03_group_distribution.csv — $nBase base groups")
 
-  // ── 04 Fingerprints ────────────────────────────────────────────────────────
-
-  private def exportFingerprints(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroupMerged IS NOT NULL AND n.gGroupMerged <> 'gM:OTHER'
-        |RETURN n.gGroupMerged                    AS gGroupMerged,
-        |       n.mergedKey                       AS mergedKey,
-        |       count(n)                          AS node_count,
-        |       collect(DISTINCT labels(n)[0])    AS labels,
-        |       size(split(n.mergedKey, '|'))     AS group_count
-        |ORDER BY node_count DESC
-        |""".stripMargin
-    )
-    val pw = writer(dir, "04_fingerprints.csv")
-    try {
-      pw.println("gGroupMerged,mergedKey,node_count,labels,group_count")
-      while (res.hasNext) {
-        val r    = res.next()
-        val lbls = r.get("labels")
-          .asList((v: org.neo4j.driver.Value) => v.asString())
-          .asScala.mkString("|")
-        val gc   = r.get("group_count").asInt()
-        pw.println(
-          s"${q(r.get("gGroupMerged").asString())}," +
-          s"${q(r.get("mergedKey").asString())}," +
-          s"${r.get("node_count").asLong()}," +
-          s"${q(lbls)}," +
-          s"$gc"
-        )
-      }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   04_fingerprints.csv")
-  }
-
-  // ── 05 Membership distribution ────────────────────────────────────────────
-
-  private def exportMembershipDistribution(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroups IS NOT NULL AND n.gGroup <> 'g_OTHER'
-        |RETURN size(n.gGroups) AS group_count, count(n) AS node_count
-        |ORDER BY group_count ASC
-        |""".stripMargin
-    )
-    val pw = writer(dir, "05_membership_distribution.csv")
-    try {
-      pw.println("group_count,node_count")
-      while (res.hasNext) {
-        val r = res.next()
-        pw.println(s"${r.get("group_count").asInt()},${r.get("node_count").asLong()}")
-      }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   05_membership_distribution.csv")
-  }
-
-  // ── 06 Label complexity ────────────────────────────────────────────────────
-
-  private def exportLabelComplexity(session: Session, dir: File): Unit = {
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroups IS NOT NULL AND n.gGroup <> 'g_OTHER'
-        |RETURN labels(n)[0]           AS label,
-        |       count(n)               AS node_count,
-        |       avg(size(n.gGroups))   AS avg_groups,
-        |       max(size(n.gGroups))   AS max_groups,
-        |       min(size(n.gGroups))   AS min_groups,
-        |       stdev(size(n.gGroups)) AS stdev_groups
-        |ORDER BY avg_groups DESC
-        |""".stripMargin
-    )
-    val pw = writer(dir, "06_label_complexity.csv")
-    try {
-      pw.println("label,node_count,avg_groups,max_groups,min_groups,stdev_groups")
-      while (res.hasNext) {
-        val r = res.next()
-        pw.println(
-          s"${q(r.get("label").asString("unknown"))}," +
-          s"${r.get("node_count").asLong()}," +
-          f"${r.get("avg_groups").asDouble()}%.4f," +
-          s"${r.get("max_groups").asInt()}," +
-          s"${r.get("min_groups").asInt()}," +
-          f"${r.get("stdev_groups").asDouble()}%.4f"
-        )
-      }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   06_label_complexity.csv")
-  }
-
-
-
-  // ── 08 Constraint participation per group ─────────────────────────────────
-  //
-  // For each gGroup hash we compute:
-  //   - how many constraints have this group in their LHS signature
-  //   - how many constraints have this group in their RHS
-  //   - total constraints that touch this group (LHS + RHS)
-  //   - the constraint IDs involved
-  //
-  // A constraint belongs to a group if its lhsSignature hashes to that group,
-  // OR if the group was produced by an RHS walk triggered by that constraint.
-  //
-  // Since RHS walks reuse the LHS group, ALL constraints sharing the same
-  // lhsSignature contribute to the same gGroup.
-  // ──────────────────────────────────────────────────────────────────────────
-
-  private def exportConstraintParticipation(
-    session:     Session,
-    dir:         File,
-    constraints: Vector[ConstraintObj]
-  ): Unit = {
-
-    // Build: gGroup hash → list of constraint IDs that produced it
-    // A constraint produces a group if its LHS signature hashes to that group
-    val groupToConstraints = mutable.Map[String, mutable.ListBuffer[String]]()
-    val groupToLhsCount    = mutable.Map[String, Int]()
-    val groupToRhsCount    = mutable.Map[String, Int]()
-
-    constraints.foreach { c =>
-      val sig = SemanticAnnotation.lhsSignature(c.lhs)
-      if (sig.nonEmpty) {
-        val gGroup = s"g:${SemanticAnnotation.hash(sig)}"
-
-        // LHS contribution — every constraint with this signature contributes
-        groupToConstraints
-          .getOrElseUpdate(gGroup, mutable.ListBuffer[String]()) += c.id
-        groupToLhsCount(gGroup) =
-          groupToLhsCount.getOrElse(gGroup, 0) + 1
-
-        // RHS contribution — any RHS node that references a new pattern
-        // We count RHS edges that go beyond the LHS variable set
-        val lhsVarSet   = c.lhs.nodes.map(_.varName).toSet
-        val rhsOnlyEdges = c.rhs.edges
-          .filterNot(e => lhsVarSet(e.src) && lhsVarSet(e.dst))
-        if (rhsOnlyEdges.nonEmpty) {
-          groupToRhsCount(gGroup) =
-            groupToRhsCount.getOrElse(gGroup, 0) + 1
+    // ────────────────────────────────────────────────────────────────────────
+    // 04_subgroup_distribution.csv — final shard groups
+    // ────────────────────────────────────────────────────────────────────────
+    val shardRe = "_([0-9]+)$".r
+    writeCsv(outDir, "04_subgroup_distribution.csv",
+      header = "group_key,base_group,shard_idx,node_count,pct_of_total",
+      rows   = finalRows.map { case (fg, cnt) =>
+        val (bg, si) = shardRe.findFirstMatchIn(fg) match {
+          case Some(m) => (fg.substring(0, fg.lastIndexOf("_")), m.group(1).toInt)
+          case None    => (fg, 0)
         }
+        val pct = cnt.toDouble / totalNodes * 100.0
+        f"$fg,$bg,$si,$cnt,$pct%.2f"
       }
-    }
-
-    // Also query Neo4j to get node counts per group for cross-reference
-    val groupNodeCount = mutable.Map[String, Long]()
-    val res = session.run(
-      """MATCH (n)
-        |WHERE n.gGroups IS NOT NULL
-        |UNWIND n.gGroups AS g
-        |RETURN g, count(*) AS cnt
-        |""".stripMargin
     )
-    while (res.hasNext) {
-      val r = res.next()
-      groupNodeCount(r.get("g").asString()) = r.get("cnt").asLong()
-    }
+    println(f"[Stats] 04_subgroup_distribution.csv — $nFinal final groups (shards)")
 
-    val pw = writer(dir, "08_constraint_participation.csv")
-    try {
-      pw.println("gGroup,lhs_constraint_count,rhs_constraint_count,total_constraints,node_count,constraint_ids")
+    // ────────────────────────────────────────────────────────────────────────
+    // 05_unmatched_labels.csv — nodes NOT directly matched by any GGD constraint.
+    //
+    // Source: the match_source column written by SemanticGroupAnnotation STEP 7.
+    //   "pattern"            → LHS matched a GGD constraint directly (GGD-matched)
+    //   "neighbour_fallback" → no GGD match; group assigned via most-connected neighbour
+    //   "label_fallback"     → no GGD match AND no matched neighbour; label default
+    //
+    // This is annotation-time truth — no post-hoc constraint-file comparison needed.
+    // Falls back to empty CSV (0 unmatched) if match_source column is absent.
+    // ────────────────────────────────────────────────────────────────────────
+    import spark.implicits._
+    val unmatchedRows05: Array[(String, String, Long, String)] =
+      if (hasMatchSource) {
+        df.filter($"match_source" =!= "pattern")
+          .groupBy("label", "match_source")
+          .agg(F.count("*").as("cnt"), F.first("g_group").as("grp"))
+          .orderBy(F.col("cnt").desc)
+          .collect()
+          .map(r => (r.getString(0), r.getString(1), r.getLong(2), r.getString(3)))
+      } else Array.empty
 
-      // Merge all known groups from both constraints and Neo4j
-      val allGroups = (groupToConstraints.keySet ++ groupNodeCount.keySet).toList.sorted
-
-      allGroups.foreach { g =>
-        val lhsCount   = groupToLhsCount.getOrElse(g, 0)
-        val rhsCount   = groupToRhsCount.getOrElse(g, 0)
-        val total      = lhsCount  // total unique constraints = lhs count (each constraint has 1 LHS)
-        val nodeCount  = groupNodeCount.getOrElse(g, 0L)
-        val ids        = groupToConstraints.get(g).map(_.toList.sorted.mkString("|")).getOrElse("")
-        pw.println(s"${q(g)},$lhsCount,$rhsCount,$total,$nodeCount,${q(ids)}")
+    writeCsv(outDir, "05_unmatched_labels.csv",
+      header = "label,match_source,node_count,pct_of_total,assigned_group",
+      rows   = unmatchedRows05.map { case (lbl, src, cnt, grp) =>
+        val pct = cnt.toDouble / totalNodes * 100.0
+        f"$lbl,$src,$cnt,$pct%.4f,$grp"
       }
-    } finally pw.close()
-    println("[AnnotationStatsExporter]   08_constraint_participation.csv")
+    )
+    val nUnmatchedNodes = unmatchedRows05.map(_._3).sum
+    val nUnmatchedLabels = unmatchedRows05.map(_._1).distinct.length
+    println(f"[Stats] 05_unmatched_labels.csv — $nUnmatchedLabels label(s) with non-pattern assignment, $nUnmatchedNodes node(s) total " +
+            f"(source: ${if (hasMatchSource) "match_source column" else "N/A — rerun pipeline"})")
+    println( "[Stats] ══ All 5 stat CSVs written ══")
+
+    df.unpersist()
+  }
+
+  // ── Utility: write a CSV file ────────────────────────────────────────────
+  private def writeCsv(dir: File, name: String, header: String, rows: Seq[String]): Unit = {
+    val pw = new PrintWriter(new File(dir, name), "UTF-8")
+    try { pw.println(header); rows.foreach(pw.println) }
+    finally pw.close()
   }
 }

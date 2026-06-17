@@ -8,6 +8,7 @@ import org.apache.spark.storage.StorageLevel
 import com.typesafe.config.{Config, ConfigFactory}
 import java.nio.file.Paths
 import java.io.{File, PrintWriter}
+import scala.util.Try
 
 object Coarsening {
 
@@ -15,9 +16,10 @@ object Coarsening {
       spark: SparkSession,
       nodesParquetPath: String,
       relsParquetPath: String,
-      outBase: String,   
+      groupRelsParquetPath: String,
+      outBase: String,
       k: Int,
-      nodeIdCol: String  
+      nodeIdCol: String
   ): Unit = {
 
     import spark.implicits._
@@ -47,9 +49,10 @@ object Coarsening {
     val outIdMapParquet      = s"$outBase/supernode_idmap_parquet"
     val outNodeSidMapParquet = s"$outBase/node_to_superid_parquet"
 
-    println(s"[COARSEN] Loading nodes from: $nodesParquetPath")
-    println(s"[COARSEN] Loading relationships from: $relsParquetPath")
-    println(s"[COARSEN] Writing outputs under: $outBase")
+    println(s"[COARSEN] Loading nodes from:           $nodesParquetPath")
+    println(s"[COARSEN] Loading relationships from:   $relsParquetPath")
+    println(s"[COARSEN] Loading group relations from: $groupRelsParquetPath")
+    println(s"[COARSEN] Writing outputs under:        $outBase")
 
     val nodesDf = spark.read.parquet(nodesParquetPath)
     val relsDf  = spark.read.parquet(relsParquetPath)
@@ -70,14 +73,14 @@ object Coarsening {
     relsDf.printSchema()
 
     // ------------------------------------------------------------
-    // STRICT semantic coarsening: NEVER split g_group_merged
+    // STRICT semantic coarsening: NEVER split g_group_merged/gSubGroup
     //    => preserves your semantic groups (gM) exactly
     // ------------------------------------------------------------
     val nodeToSuper = nodesDf
       .select(
         col(nodeIdCol).cast("long").as("node_ID"),
         col("g_group_merged").cast("string").as("sid"),
-        col("labels")
+        col("label")
       )
       .persist(StorageLevel.MEMORY_AND_DISK)
 
@@ -94,7 +97,7 @@ object Coarsening {
       .groupBy($"sid")
       .agg(
         count(lit(1)).cast("long").as("numNodes"),
-        collect_set($"labels").as("labelsSet")
+        collect_set($"label").as("labelsSet")
       )
       .persist(StorageLevel.MEMORY_AND_DISK)
 
@@ -178,6 +181,66 @@ object Coarsening {
     println("[EDGES] Undirected edges for KaHIP preview:")
     undirectedEdgesForKaHIP.show(10, truncate = false)
 
+    // ------------------------------------------------------------
+    // 4b) Inject semantic group relations as high-weight superedges
+    //
+    // annotated_group_relation.parquet has schema:
+    //   groupA: String  (raw g_group name, e.g. "g_hash_0")
+    //   groupB: String
+    //   rel_Type: String ("SEMANTIC_RELATED_TO")
+    //
+    // The coarsened sid is "gM:" + g_group, so we prepend "gM:"
+    // before joining the id-map.  Semantic edges get a high weight
+    // (kahip.semanticEdgeWeight, default 1 000 000) so KaHIP strongly
+    // prefers keeping semantically related groups in the same partition.
+    // ------------------------------------------------------------
+    val semanticEdgeWeight = Try(conf.getLong("kahip.semanticEdgeWeight")).getOrElse(1000000L)
+
+    val groupRelsDf = spark.read.parquet(groupRelsParquetPath)
+      .select(
+        concat(lit("gM:"), col("groupA")).as("u"),
+        concat(lit("gM:"), col("groupB")).as("v")
+      )
+      .filter(col("u") =!= col("v"))
+
+    val semanticKaHIPEdgesDf = groupRelsDf
+      .join(superIdMapDf.withColumnRenamed("sid", "u").withColumnRenamed("vid", "uId"), Seq("u"), "inner")
+      .join(superIdMapDf.withColumnRenamed("sid", "v").withColumnRenamed("vid", "vId"), Seq("v"), "inner")
+      .filter(col("uId") =!= col("vId"))
+      .select(
+        least(col("uId"), col("vId")).cast("long").as("uId"),
+        greatest(col("uId"), col("vId")).cast("long").as("vId"),
+        lit(semanticEdgeWeight).as("weight")
+      )
+      .distinct()
+
+    val semanticEdgeCount = semanticKaHIPEdgesDf.count()
+    println(s"[SEMANTIC] $semanticEdgeCount semantic group-relation superedges (guidance only — NOT in METIS graph)")
+    semanticKaHIPEdgesDf.show(10, truncate = false)
+
+    // Merge structural + semantic edges into METIS.
+    // Semantic edges carry high weight so kaffpa strongly prefers keeping semantic pairs together.
+    // After kaffpa, we compute the structural cut separately (see Main.scala) so the metric
+    // reflects only real dataset edges — not the inflated semantic weights.
+    val finalEdgesDf = undirectedEdgesForKaHIP
+      .union(semanticKaHIPEdgesDf)
+      .groupBy($"uId", $"vId")
+      .agg(sum($"weight").cast("long").as("weight"))
+      .persist(StorageLevel.MEMORY_AND_DISK)
+
+    // Also save semantic VID pairs to a tiny CSV so Main.scala can:
+    //   (a) compute the real structural cut after kaffpa
+    //   (b) report what % of semantic pairs ended up co-partitioned
+    val semanticVidCsvPath = s"$outBase/semantic_vids.csv"
+    val semPw = new PrintWriter(new File(semanticVidCsvPath))
+    try {
+      semPw.println("uId,vId")
+      semanticKaHIPEdgesDf
+        .select(col("uId").cast("long"), col("vId").cast("long"))
+        .collect()
+        .foreach(r => semPw.println(s"${r.getLong(0)},${r.getLong(1)}"))
+    } finally semPw.close()
+    println(s"[SEMANTIC] Wrote $semanticEdgeCount semantic VID pairs to: $semanticVidCsvPath")
 
     // ------------------------------------------------------------
     // 5) Vertex weights for KaHIP (balance by numNodes only)
@@ -197,7 +260,7 @@ object Coarsening {
 
     writeMetisGraphLarge(
       spark           = spark,
-      edgesDf         = undirectedEdgesForKaHIP,
+      edgesDf         = finalEdgesDf,
       vertexWeightsDf = vertexWeightsDf,
       nVertices       = nVertices,
       outFile         = metisFile,
@@ -219,15 +282,15 @@ object Coarsening {
     // ------------------------------------------------------------
     superNodesBaseDf.write.mode("overwrite").parquet(outSuperNodesParquet)
     superEdgesDf.write.mode("overwrite").parquet(outSuperEdgesParquet)
+    // Save structural-only undirected edges so Main.scala can compute the real structural cut.
+    // finalEdgesDf (structural + semantic) goes to METIS only — not persisted to parquet.
     undirectedEdgesForKaHIP.write.mode("overwrite").parquet(outUndirEdgesParquet)
     superIdMapDf.write.mode("overwrite").parquet(outIdMapParquet)
 
-    println(s"[COARSEN] Supernodes parquet: $outSuperNodesParquet")
-    println(s"[COARSEN] Superedges (directed) parquet: $outSuperEdgesParquet")
-    println(s"[COARSEN] Supernodes json: $outSuperNodesJson")
-    println(s"[COARSEN] Superedges (directed) json: $outSuperEdgesJson")
-    println(s"[COARSEN] Undirected edges for KaHIP parquet: $outUndirEdgesParquet")
-    println(s"[COARSEN] Supernode id map parquet: $outIdMapParquet")
+    println(s"[COARSEN] Supernodes parquet:                  $outSuperNodesParquet")
+    println(s"[COARSEN] Superedges (directed) parquet:       $outSuperEdgesParquet")
+    println(s"[COARSEN] Undirected edges for KaHIP parquet:  $outUndirEdgesParquet")
+    println(s"[COARSEN] Supernode id map parquet:            $outIdMapParquet")
     println(s"[METIS] Wrote: ${metisFile.getAbsolutePath}")
 
     nodeToSuper.unpersist()
@@ -235,6 +298,7 @@ object Coarsening {
     superEdgesDf.unpersist()
     undirectedSuperEdgesDf.unpersist()
     undirectedEdgesForKaHIP.unpersist()
+    finalEdgesDf.unpersist()
     superIdMapDf.unpersist()
     vertexWeightsDf.unpersist()
   }

@@ -1,102 +1,78 @@
 package annotationModule
 
+import org.apache.spark.sql.SparkSession
 import org.neo4j.driver._
-import com.typesafe.config.{Config, ConfigFactory}
-import java.io.File
-import java.util.concurrent.TimeUnit
+import scala.util.Try
 
 object Main {
   def main(args: Array[String]): Unit = {
 
-    val conf: Config = {
-      val file = new File(System.getProperty("user.dir") + "/../conf/application.conf")
-      if (!file.exists()) throw new RuntimeException(s"Config NOT FOUND: ${file.getAbsolutePath}")
-      ConfigFactory.parseFile(file).resolve()
-    }
+    val spark = SparkSession.builder()
+      .appName("ConstraintDrivenPGPartitioningClusterMode")
+      .config("spark.sql.shuffle.partitions", "128")
+      .config("spark.scheduler.mode", "FAIR")   // allows concurrent Spark jobs (needed for parallel ingestion)
+      // ── Heartbeat / network timeouts — prevent RpcTimeoutException during
+      //    heavy STEP 3c joins that take longer than the default 10s heartbeat.
+      .config("spark.executor.heartbeatInterval", "120s")
+      .config("spark.network.timeout",            "600s")
+      .config("spark.rpc.askTimeout",             "600s")
+      .config("spark.rpc.lookupTimeout",          "600s")
+      .getOrCreate()
 
-    val constraintsPath = conf.getString("paths.jsonConstraints")
-    val uri             = conf.getString("neo4j.uri")
-    val db              = conf.getString("neo4j.db")
-    val user            = conf.getString("neo4j.user")
-    val pass            = conf.getString("neo4j.pass")
+    val conf = SemanticGroupAnnotation.conf
 
-    // Each group uses 2 sessions (read + write) concurrently
-    // Add 4 spare for index management and overhead
-    val poolSize = (SemanticAnnotation.parallelism * 2) + 4
+    val neo4jUri      = Try(conf.getString("neo4j.uri")).getOrElse("bolt://localhost:7687")
+    val neo4jUser     = Try(conf.getString("neo4j.username")).getOrElse("neo4j")
+    val neo4jPassword = Try(conf.getString("neo4j.password")).getOrElse("password")
+    val dbName        = Try(conf.getString("neo4j.database")).getOrElse("neo4j")
+    val constraintsP  = Try(conf.getString("paths.jsonConstraints"))
+                          .orElse(Try(conf.getString("shiner.constraintsJsonl")))
+                          .getOrElse("conf/constraints.json")
 
-    println("═" * 80)
-    println(s"[main] STARTING SEMANTIC ANNOTATION")
-    println(s"[main] Constraints  : $constraintsPath")
-    println(s"[main] Neo4j URI    : $uri")
-    println(s"[main] Database     : $db")
-    println(s"[main] Parallelism  : ${SemanticAnnotation.parallelism}")
-    println(s"[main] Pool size    : $poolSize")
-    println(s"[main] Strategy     : grouped by LHS — LHS runs once per group")
-    println("═" * 80)
+    println(s"[MAIN] Cluster: ${spark.sparkContext.master}")
+    println(s"[MAIN] Neo4j:   $neo4jUri [$dbName]")
 
-    val driver = GraphDatabase.driver(
-      uri,
-      AuthTokens.basic(user, pass),
-      org.neo4j.driver.Config.builder()
-        .withMaxConnectionPoolSize(poolSize)
-        .withConnectionAcquisitionTimeout(120, TimeUnit.SECONDS)
-        .withConnectionTimeout(30, TimeUnit.SECONDS)
-        .withMaxConnectionLifetime(1, TimeUnit.HOURS)
-        .withConnectionLivenessCheckTimeout(30, TimeUnit.SECONDS)
-        .build()
-    )
-
-    val t0      = System.currentTimeMillis()
-    var success = false
+    val driver = GraphDatabase.driver(neo4jUri, AuthTokens.basic(neo4jUser, neo4jPassword))
 
     try {
+      // Phase 1 — load nodes + edges into Spark RAM once
+      val graph = SemanticGroupAnnotation.loadGraphToMemory(spark, driver, dbName)
 
-       // ── Phase 1: Load constraints ──────────────────────────────────────────
-      val t1          = System.currentTimeMillis()
-      val constraints = SemanticAnnotation.loadConstraints(constraintsPath, echo = true)
-      println(f"[main] Constraints loaded in ${(System.currentTimeMillis() - t1) / 1000.0}%.2fs")
+      val constraints = SemanticGroupAnnotation.loadConstraints(constraintsP, dbName, echo = true)
 
+      // Phase 2 — single broadcast-join across all 221 constraints simultaneously
+      val (annotatedNodesDf, semanticRelsDf) =
+        SemanticGroupAnnotation.computeAnnotations(spark, constraints, graph)
 
-      // ── Phase 2: Semantic annotation ──────────────────────────────────────
-      val t2 = System.currentTimeMillis()
-      SemanticAnnotation.computeAnnotations(driver, db, constraints)
-      println(f"[main] Annotation phase completed in ${(System.currentTimeMillis() - t2) / 1000.0}%.2fs")
+      // Phase 3 — await background props, enrich, write from Spark cache
+      SemanticGroupAnnotation.exportData(spark, annotatedNodesDf, graph, semanticRelsDf)
 
+      // Phase 4 — write annotation stats CSVs (reads the Phase 3 parquet)
+      val statsDir    = s"${Try(conf.getString("paths.output")).getOrElse("./output")}/annotation-viz/stats"
+      //val nodesParquet = s"${conf.getString("paths.nodesCsvPath")}_parquet"
+      val nodesParquet = s"${conf.getString("paths.nodesParquetPath")}"
+      AnnotationStatsExporter.run(spark, nodesParquet, statsDir)
 
-      // ── Phase 3: Export statistics to CSV ─────────────────────────────────
-      println("═" * 80)
-      println("[main] STARTING STATS EXPORT")
-      val t3 = System.currentTimeMillis()
-      AnnotationStatsExporter.run(driver, db, constraints)
-      println(f"[main] Stats export completed in ${(System.currentTimeMillis() - t3) / 1000.0}%.2fs")
-
-
-      success = true
-
+      println("=" * 70)
+      println("🏆 GRAPH PIPELINE EXECUTION SUMMARY")
+      println("=" * 70)
+      println(f"• Phase 1 (Graph Ingest):        ${SemanticGroupAnnotation.loadingTimeSecs}%.2fs")
+      println(f"• Phase 2 (Semantic Group Annotation):     ${SemanticGroupAnnotation.annotationTimeSecs}%.2fs")
+      println(f"• Phase 3 (Parquet Export):      ${SemanticGroupAnnotation.writingTimeSecs}%.2fs")
+      val total = SemanticGroupAnnotation.loadingTimeSecs +
+                  SemanticGroupAnnotation.annotationTimeSecs +
+                  SemanticGroupAnnotation.writingTimeSecs
+      println(f"• TOTAL:                         ${total}%.2fs")
+      println("=" * 70)
 
     } catch {
       case e: Exception =>
-        println(s"[main] FATAL ERROR: ${e.getMessage}")
+        println(s"[FATAL ERROR] ${e.getMessage}")
         e.printStackTrace()
     } finally {
       driver.close()
+      spark.stop()
+      println("[MAIN] Done.")
     }
-
-    val elapsed = (System.currentTimeMillis() - t0) / 1000.0
-    println("═" * 80)
-    if (success) {
-      println("[main] SUCCESS")
-      println(f"[main] Total elapsed : ${elapsed}%.2fs")
-      println(s"[main] Annotations stored in Neo4j database: $db")
-      println(s"[main] Verify: MATCH (n) WHERE n.gGroup IS NOT NULL RETURN n.gGroup, count(n) ORDER BY count(n) DESC")
-    } else {
-      println("[main] FAILED")
-      println(f"[main] Elapsed before failure: ${elapsed}%.2fs")
-    }
-    println("═" * 80)
-
-    if (!success) System.exit(1)
-
-
   }
 }
