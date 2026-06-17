@@ -45,6 +45,7 @@ datasets/DBLP/**
 datasets/GDELT/**
 
 datasets/LDBC_SAMPLE_DATA/**
+datasets/LDBC_SAMPLE_BASED/**
 !datasets/LDBC/*.zip
 datasets/LDBC/ldbc_inputs1
 datasets/LDBC/ldbc_inputs2
