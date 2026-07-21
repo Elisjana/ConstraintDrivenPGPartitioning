@@ -36,7 +36,7 @@ echo "Running neo4j-admin import for CORDIS..."
   --multiline-fields=true \
   \
   --nodes=Project="$DATASET/project_0_0.csv" \
-  --nodes=Organizations="$DATASET/organizations_0_0.csv" \
+  --nodes=Organization="$DATASET/organizations_0_0.csv" \
   --nodes=Coordinator="$DATASET/coordinator_0_0.csv" \
   --nodes=Paper="$DATASET/paper_0_0.csv" \
   --nodes=Topics="$DATASET/topics_0_0.csv" \
@@ -55,6 +55,7 @@ echo "Running neo4j-admin import for CORDIS..."
   --relationships=hasCoordinator="$DATASET/project_hasCoordinator_coordinator_0_0.csv" \
   --relationships=hasCall="$DATASET/project_hasCall_call_0_0.csv" \
   --relationships=hasKeyword="$DATASET/project_hasKeyword_keywords_0_0.csv" \
+  --relationships=isAbout="$DATASET/project_hasKeyword_keywords_0_0.csv" \
   --relationships=publishedIn="$DATASET/paper_publishedIn_journal_0_0.csv" \
   --relationships=hasAuthor="$DATASET/paper_hasAuthor_author_0_0.csv" \
   --relationships=pubAbout="$DATASET/paper_pubAbout_topics_0_0.csv" \
@@ -88,6 +89,6 @@ echo "════════════════════════�
 echo ""
 echo "── Verification queries ────────────────────────────────"
 echo "  MATCH (n) RETURN labels(n)[0] AS Label, count(n) AS Count ORDER BY Count DESC;"
-echo "  MATCH (o:Organizations)-[:partOf]->(p:Project) RETURN o.name, p.title LIMIT 5;"
+echo "  MATCH (o:Organization)-[:partOf]->(p:Project) RETURN o.name, p.title LIMIT 5;"
 echo "  MATCH (p:Project)-[:hasKeyword]->(k:Keywords) RETURN p.acronym, k.name LIMIT 5;"
 echo "  MATCH (paper:Paper)-[:hasAuthor]->(a:Author) RETURN paper.title, a.name LIMIT 5;"

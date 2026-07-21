@@ -1,85 +1,65 @@
 package pgpartitioner
 
-import java.io.{File, PrintWriter}
+import org.apache.spark.sql.{DataFrame, SparkSession}
+import org.apache.spark.sql.functions._
+import org.apache.spark.storage.StorageLevel
+import java.io.File
+import java.nio.file.{Files, StandardCopyOption}
 
-/**
- * Uncoarsening for the "NO-SPLIT gM" pipeline:
- *
- * Coarsening produces supernodes exactly equal to g_group_merged (gM).
- * Therefore:
- *   gM == SV  (1-to-1)
- *
- * So uncoarsening is simply:
- *   nodePart[v] = coarsePart[ nodeToGM[v] ]
- */
+
+
 object Uncoarsening {
 
-  def uncoarsenNoSplitGM(
-      coarsePart: Array[Int],
-      nodeToGM: Array[Int],
-      k: Int
-  ): Array[Int] = {
+      def uncoarsenSpark(
+            spark: SparkSession,
+            nodesSidDF: DataFrame,   
+            idMapDF: DataFrame,      
+            assignment: Array[Int],
+            outBase: String
 
-    require(k > 1, s"k must be > 1, got $k")
-    require(coarsePart.nonEmpty, "coarsePart empty")
-    require(nodeToGM.nonEmpty, "nodeToGM empty")
+      ): DataFrame = {
+
+            import spark.implicits._
+
+            val bcPart = spark.sparkContext.broadcast(assignment)
+
+            val df = nodesSidDF
+                  .join(idMapDF, Seq("sid"), "left")
+                  .select(col("node_ID"), col("sid"), col("vid").cast("long").as("vid"))
+                  .mapPartitions { it =>
+                        val part = bcPart.value
+                        it.map { row =>
+                              val nodeId = row.getAs[Long]("node_ID")
+                              val sid    = row.getAs[String]("sid")
+                              val vidOpt = Option(row.getAs[Long]("vid"))
+                              val p = vidOpt match {
+                                    case None => -1
+                                    case Some(vid1) =>
+                                          val idx = (vid1 - 1).toInt
+                                          if (idx < 0 || idx >= part.length) -1 else part(idx)
+                              }
+                              (nodeId, sid, p)
+                        }
+                  }
+                  .toDF("node_ID", "sid", "partition")
+                  .persist(StorageLevel.MEMORY_AND_DISK)
+
+            val uncoarsenedDir = s"$outBase/uncoarsened.part.dir"
+            val uncoarsenedOut = new File(s"$outBase/uncoarsened.part")
 
 
-    val nodePart = Array.ofDim[Int](nodeToGM.length)
+            df.orderBy(col("node_ID"))
+                  .select(col("partition").cast("string"))
+                  .write.mode("overwrite")
+                  .text(uncoarsenedDir)
 
-    var v = 0
-    while (v < nodeToGM.length) {
-      val g = nodeToGM(v)
-      require(
-        g >= 0 && g < coarsePart.length,
-        s"nodeToGM($v)=$g out of [0,${coarsePart.length})"
-      )
+            val partFile = new File(uncoarsenedDir).listFiles()
+                  .find(f => f.getName.startsWith("part-") && f.getName.endsWith(".txt"))
+                  .getOrElse(throw new RuntimeException(s"No part-*.txt found in $uncoarsenedDir"))
 
-      val p = coarsePart(g)
-      require(
-        p >= 0 && p < k,
-        s"coarsePart($g)=$p out of [0,$k)"
-      )
+            Files.move(partFile.toPath, uncoarsenedOut.toPath, StandardCopyOption.REPLACE_EXISTING)
+            println(s"[UNCOARSENING] Done. Wrote: ${uncoarsenedOut.getAbsolutePath}")
 
-      nodePart(v) = p
-      v += 1
-    }
-
-    nodePart
-  }
-
-  /**
-    * UNCOARSEN and WRITE node partitioning to file (one partition id per line).
-  */
-  def uncoarsenAndWriteNoSplitGM(
-      coarsePart: Array[Int],
-      nodeToGM: Array[Int],
-      k: Int,
-      outFile: File
-  ): Array[Int] = {
-
-    val nodePart = uncoarsenNoSplitGM(coarsePart, nodeToGM, k)
-
-    if (outFile.getParentFile != null && !outFile.getParentFile.exists())
-      outFile.getParentFile.mkdirs()
-
-    val pw = new PrintWriter(outFile)
-    try {
-      nodePart.foreach(p => pw.println(p))
-    } finally {
-      pw.close()
-    }
-
-    nodePart
-  }
-
-  def readPartFile(partFile: File): Array[Int] = {
-    require(partFile.exists(), s"Partition file not found: ${partFile.getAbsolutePath}")
-    scala.io.Source
-      .fromFile(partFile)
-      .getLines()
-      .filter(_.nonEmpty)
-      .map(_.trim.toInt)
-      .toArray
-  }
+            df
+      }
 }

@@ -35,18 +35,25 @@ object ConstraintSerializer {
     //#################################################### Converts identifiers into uniform variable names #######################################################
     private def toVar(raw: String): String = "n" + raw.replaceAll("""[^A-Za-z0-9_]""", "_")
 
+    private def stripPrefix(label: String, dataset: String): String = {
+        val prefix = dataset.toLowerCase.capitalize   
+        if (label.startsWith(prefix)) label.drop(prefix.length) else label
+    }
+
     //#################################################### Parse TXT lines and convert nodes and edges to objects ################################################
-    private def parseSide(lines: Vector[String]): Side = {
+    private def parseSide(lines: Vector[String], dataset: String): Side = {
         val nodes = mutable.LinkedHashMap[String, Node]()
         val edges = mutable.ArrayBuffer[Edge]()
 
         lines.foreach {
             case nodeRe(id, label) =>
-                val v = toVar(id); nodes.getOrElseUpdate(v, Node(v, label))
+                val cleanLabel = stripPrefix(label, dataset)
+                val v = toVar(id); nodes.getOrElseUpdate(v, Node(v, cleanLabel))
 
             case edgeRe(evar, label, src, dst) =>
-                edges += Edge(evar, CommonUtils.normalizeRelLabel(label), toVar(src), toVar(dst))
-            case _ => 
+                val cleanLabel = stripPrefix(label, dataset)
+                edges += Edge(evar, CommonUtils.normalizeRelLabel(cleanLabel), toVar(src), toVar(dst))
+            case _ =>
         }
         Side(nodes.values.toVector, edges.toVector)
     }
@@ -54,26 +61,26 @@ object ConstraintSerializer {
     //################################################# Split sections, remove irrelevant data, and extract [LHS, RHS] ############################################
 
     private def splitSections(all: Vector[String]): (Vector[String], Vector[String]) = {
-        val lhsStart = all.indexWhere { case lhsHdr() => true; case _ => false }
-        val rhsStart = all.indexWhere { case rhsHdr() => true; case _ => false }
-        if (lhsStart == -1) sys.error("Missing '----Source Graph Pattern----' header in TXT file.")
-        val lhsBlock = {
-        val end = if (rhsStart == -1) all.length else rhsStart
-        all.slice(lhsStart + 1, end)
-            .filterNot(s => s.trim.isEmpty || ignoreHr.findFirstIn(s).nonEmpty)
-        }
-        val rhsBlock =
-        if (rhsStart == -1) Vector.empty[String]
-        else all.drop(rhsStart + 1).filterNot(_.trim.isEmpty)
-        (lhsBlock, rhsBlock)
+            val lhsStart = all.indexWhere { case lhsHdr() => true; case _ => false }
+            val rhsStart = all.indexWhere { case rhsHdr() => true; case _ => false }
+            if (lhsStart == -1) sys.error("Missing '----Source Graph Pattern----' header in TXT file.")
+            val lhsBlock = {
+                    val end = if (rhsStart == -1) all.length else rhsStart
+                    all.slice(lhsStart + 1, end)
+                        .filterNot(s => s.trim.isEmpty || ignoreHr.findFirstIn(s).nonEmpty)
+            }
+            val rhsBlock =
+            if (rhsStart == -1) Vector.empty[String]
+            else all.drop(rhsStart + 1).filterNot(_.trim.isEmpty)
+            
+            (lhsBlock, rhsBlock)
     }
 
     private def listChildren(dir: Path): Vector[Path] =
         if (!Files.isDirectory(dir)) Vector.empty
         else Files.list(dir).iterator().asScala.toVector
 
-    private def listTxt(dir: Path): Vector[Path] =
-        listChildren(dir).filter(p => Files.isRegularFile(p) && p.getFileName.toString.toLowerCase.endsWith(".txt"))
+    private def listTxt(dir: Path): Vector[Path] = listChildren(dir).filter(p => Files.isRegularFile(p) && p.getFileName.toString.toLowerCase.endsWith(".txt"))
 
     //######################################################### Convert txt constraints to JSON #####################################################
 
@@ -82,10 +89,10 @@ object ConstraintSerializer {
         val lhsEdges = c.lhs.edges.map(e => Obj("var" -> e.varName, "label" -> e.label, "src" -> e.src, "dst" -> e.dst))
 
         val obj = Obj(
-        "id"            -> c.id,
-        "dataset"       -> c.dataset,
-        "type"          -> c.ctype,
-        "lhs"           -> Obj("nodes" -> Arr(lhsNodes:_*), "edges" -> Arr(lhsEdges:_*))
+            "id"            -> c.id,
+            "dataset"       -> c.dataset,
+            "type"          -> c.ctype,
+            "lhs"           -> Obj("nodes" -> Arr(lhsNodes:_*), "edges" -> Arr(lhsEdges:_*))
         )
 
         c.rhs.foreach { rhs =>
@@ -110,8 +117,8 @@ object ConstraintSerializer {
         listTxt(pkDir ).map("PGKEY"-> _)
 
         if (targets.isEmpty) {
-        println(s"[WARN] No TXT files under $datasetDir (skipping).")
-        return
+            println(s"[WARN] No TXT files under $datasetDir (skipping).")
+            return
         }
 
         val outDir   = outRoot.resolve(dataset.toLowerCase.replaceAll("""\s+""","-")).resolve(version.toLowerCase)
@@ -125,9 +132,10 @@ object ConstraintSerializer {
 
         targets.sortBy(_._2.toString).foreach { case (ctype, path) =>
         val raw = Files.readAllLines(path, StandardCharsets.UTF_8).asScala.toVector
+        
         val (lhsLines, rhsLines) = splitSections(raw)
-        val lhs = parseSide(lhsLines)
-        val rhs = if (ctype == "GGD" && rhsLines.nonEmpty) Some(parseSide(rhsLines)) else None
+        val lhs = parseSide(lhsLines, dataset)
+        val rhs = if (ctype == "GGD" && rhsLines.nonEmpty) Some(parseSide(rhsLines, dataset)) else None
         val id = s"${ctype}_${"%04d".format(idx)}"
 
         val rec = ConstraintRec(

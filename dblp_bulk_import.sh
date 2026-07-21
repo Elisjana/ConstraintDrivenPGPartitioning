@@ -5,7 +5,8 @@ set -euo pipefail
 #  DBLP AMiner V10 → Neo4j 4.4  Offline Bulk Import
 #  Uses CSV files produced by dblp_extract.py
 #
-#  Node files  (in DATASET/):
+#  Node files  (in DATASET/) — :ID(...) group names are just import-time
+#  cross-reference keys, unrelated to the actual Neo4j :LABEL applied below:
 #    papers.csv            :ID(Paper), aminer_id, year:int, doc_type, pdf, doi, title, :LABEL
 #    authors.csv           :ID(Author), aminer_id, name, :LABEL
 #    organizations.csv     :ID(Organization), name, :LABEL
@@ -13,11 +14,18 @@ set -euo pipefail
 #    topics.csv            :ID(Topic), name, :LABEL
 #
 #  Relationship files  (in DATASET/):
-#    paper_hasAuthors_author.csv   Paper  -[hasAuthors]->  Author
-#    author_from_organization.csv  Author -[from]->        Organization
-#    paper_publishedIn_venue.csv   Paper  -[publishedIn]-> Venue
-#    paper_isAbout_topic.csv       Paper  -[isAbout]->     Topic
-#    paper_Cites_paper.csv         Paper  -[Cites]->       Paper
+#    paper_hasAuthors_author.csv   DBLPPapers  -[DBLPhasAuthors]-> DBLPAuthors
+#    author_from_organization.csv  DBLPAuthors -[DBLPFrom]->       DBLPOrganizations
+#    paper_publishedIn_venue.csv   DBLPPapers  -[DBLPpublishedIn]->DBLPVenues
+#    paper_isAbout_topic.csv       DBLPPapers  -[DBLPisAbout]->    DBLPTopics
+#    paper_Cites_paper.csv         DBLPPapers  -[DBLPCites]->      DBLPPapers
+#
+#  Node/relationship Neo4j labels below are prefixed/pluralized (DBLPPapers,
+#  not Paper) to match the naming convention already used throughout the
+#  mined GGD catalog (constraints/DBLP/GGDs/ggd*.txt — e.g. "Label:DBLPVenues")
+#  and therefore constraints.jsonl, since ConstraintSerializer.stripPrefix
+#  deliberately does NOT strip the "DBLP" prefix (unlike CORDIS's "Cordis"
+#  prefix, which CORDIS's actual Neo4j schema doesn't have).
 # =============================================================================
 
 NEO4J_HOME="${NEO4J_HOME:-$HOME/neo4j-community-4.4.12}"
@@ -55,17 +63,17 @@ echo "Running neo4j-admin import..."
   --quote='"' \
   --multiline-fields=true \
   \
-  --nodes=Paper="$DATASET/papers.csv" \
-  --nodes=Author="$DATASET/authors.csv" \
-  --nodes=Organization="$DATASET/organizations.csv" \
-  --nodes=Venue="$DATASET/venues.csv" \
-  --nodes=Topic="$DATASET/topics.csv" \
+  --nodes="$DATASET/papers.csv" \
+  --nodes="$DATASET/authors.csv" \
+  --nodes="$DATASET/organizations.csv" \
+  --nodes="$DATASET/venues.csv" \
+  --nodes="$DATASET/topics.csv" \
   \
-  --relationships=hasAuthors="$DATASET/papers_hasAuthors_authors.csv" \
-  --relationships=from="$DATASET/authors_from_organizations.csv" \
-  --relationships=publishedIn="$DATASET/papers_publishedIn_venues.csv" \
-  --relationships=isAbout="$DATASET/papers_isAbout_topics.csv" \
-  --relationships=Cites="$DATASET/papers_Cites_papers.csv" \
+  --relationships="$DATASET/papers_hasAuthors_authors.csv" \
+  --relationships="$DATASET/authors_from_organizations.csv" \
+  --relationships="$DATASET/papers_publishedIn_venues.csv" \
+  --relationships="$DATASET/papers_isAbout_topics.csv" \
+  --relationships="$DATASET/papers_Cites_papers.csv" \
   \
   --skip-duplicate-nodes=true \
   --skip-bad-relationships=true \
@@ -94,5 +102,5 @@ echo "════════════════════════�
 echo ""
 echo "Sample Cypher queries:"
 echo "  MATCH (n) RETURN labels(n)[0] AS Label, count(n) AS Count ORDER BY Count DESC;"
-echo "  MATCH (p:Paper)-[r:hasAuthors]->(a:Author) RETURN p.title, a.name LIMIT 10;"
-echo "  MATCH (p:Paper)-[:Cites]->(p2:Paper) RETURN p.title, p2.title LIMIT 10;"
+echo "  MATCH (p:DBLPPapers)-[r:DBLPhasAuthors]->(a:DBLPAuthors) RETURN p.title, a.name LIMIT 10;"
+echo "  MATCH (p:DBLPPapers)-[:DBLPCites]->(p2:DBLPPapers) RETURN p.title, p2.title LIMIT 10;"

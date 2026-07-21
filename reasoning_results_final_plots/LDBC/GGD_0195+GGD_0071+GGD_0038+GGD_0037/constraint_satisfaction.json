@@ -1,0 +1,703 @@
+{
+  "tag": "GGD_0195+GGD_0071+GGD_0038+GGD_0037",
+  "dataset": "LDBC",
+  "whole": {
+    "numConstraintsTotal": 4,
+    "numConstraintsPreserved": 0,
+    "percentConstraintsPreserved": 0.0,
+    "averagePercentSatisfied": 93.91,
+    "perConstraint": {
+      "GGD_0195": {
+        "satisfied": 7801,
+        "total": 7949,
+        "percent": 98.14,
+        "preserved": false
+      },
+      "GGD_0071": {
+        "satisfied": 7687,
+        "total": 7949,
+        "percent": 96.7,
+        "preserved": false
+      },
+      "GGD_0038": {
+        "satisfied": 7545,
+        "total": 7949,
+        "percent": 94.92,
+        "preserved": false
+      },
+      "GGD_0037": {
+        "satisfied": 6825,
+        "total": 7949,
+        "percent": 85.86,
+        "preserved": false
+      }
+    }
+  },
+  "per_k": {
+    "2": {
+      "run_id": "run_20260720_210739",
+      "partitions": {
+        "0": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 80.52,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 2875,
+              "total": 7701,
+              "percent": 37.33,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 7687,
+              "total": 7701,
+              "percent": 99.82,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 7455,
+              "total": 7701,
+              "percent": 96.81,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 6786,
+              "total": 7701,
+              "percent": 88.12,
+              "preserved": false
+            }
+          }
+        },
+        "1": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 8.33,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 5,
+              "total": 15,
+              "percent": 33.33,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 0,
+              "total": 15,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 15,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 15,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        }
+      }
+    },
+    "3": {
+      "run_id": "run_20260720_221041",
+      "partitions": {
+        "0": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 47.88,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 2939,
+              "total": 4456,
+              "percent": 65.96,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 4408,
+              "total": 4456,
+              "percent": 98.92,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 15,
+              "total": 4456,
+              "percent": 0.34,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1173,
+              "total": 4456,
+              "percent": 26.32,
+              "preserved": false
+            }
+          }
+        },
+        "1": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 82.21,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 229,
+              "total": 291,
+              "percent": 78.69,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 257,
+              "total": 291,
+              "percent": 88.32,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 270,
+              "total": 291,
+              "percent": 92.78,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 201,
+              "total": 291,
+              "percent": 69.07,
+              "preserved": false
+            }
+          }
+        },
+        "2": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 39.92,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 206,
+              "total": 268,
+              "percent": 76.87,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 221,
+              "total": 268,
+              "percent": 82.46,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 268,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1,
+              "total": 268,
+              "percent": 0.37,
+              "preserved": false
+            }
+          }
+        }
+      }
+    },
+    "4": {
+      "run_id": "run_20260720_230354",
+      "partitions": {
+        "0": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 80.03,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 1177,
+              "total": 2142,
+              "percent": 54.95,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 2104,
+              "total": 2142,
+              "percent": 98.23,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 1973,
+              "total": 2142,
+              "percent": 92.11,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1603,
+              "total": 2142,
+              "percent": 74.84,
+              "preserved": false
+            }
+          }
+        },
+        "1": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 80.89,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 727,
+              "total": 1014,
+              "percent": 71.7,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 948,
+              "total": 1014,
+              "percent": 93.49,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 883,
+              "total": 1014,
+              "percent": 87.08,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 723,
+              "total": 1014,
+              "percent": 71.3,
+              "preserved": false
+            }
+          }
+        },
+        "2": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 83.08,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 420,
+              "total": 557,
+              "percent": 75.4,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 503,
+              "total": 557,
+              "percent": 90.31,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 505,
+              "total": 557,
+              "percent": 90.66,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 423,
+              "total": 557,
+              "percent": 75.94,
+              "preserved": false
+            }
+          }
+        },
+        "3": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 0.0,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 0,
+              "total": 5,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 0,
+              "total": 5,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 5,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 5,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        }
+      }
+    },
+    "5": {
+      "run_id": "run_20260720_234932",
+      "partitions": {
+        "0": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 63.44,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 0,
+              "total": 2314,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 2280,
+              "total": 2314,
+              "percent": 98.53,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 1802,
+              "total": 2314,
+              "percent": 77.87,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1790,
+              "total": 2314,
+              "percent": 77.36,
+              "preserved": false
+            }
+          }
+        },
+        "1": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 69.19,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 473,
+              "total": 1540,
+              "percent": 30.71,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 1495,
+              "total": 1540,
+              "percent": 97.08,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 1111,
+              "total": 1540,
+              "percent": 72.14,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1183,
+              "total": 1540,
+              "percent": 76.82,
+              "preserved": false
+            }
+          }
+        },
+        "2": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 1,
+          "percentConstraintsPreserved": 25.0,
+          "averagePercentSatisfied": 25.0,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 1,
+              "total": 1,
+              "percent": 100.0,
+              "preserved": true
+            },
+            "GGD_0071": {
+              "satisfied": 0,
+              "total": 1,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 1,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 1,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        },
+        "3": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 38.02,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 97,
+              "total": 144,
+              "percent": 67.36,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 122,
+              "total": 144,
+              "percent": 84.72,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 144,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 144,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        },
+        "4": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 16.67,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 2,
+              "total": 3,
+              "percent": 66.67,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        }
+      }
+    },
+    "6": {
+      "run_id": "run_20260721_003538",
+      "partitions": {
+        "0": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 66.29,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 157,
+              "total": 1478,
+              "percent": 10.62,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 1445,
+              "total": 1478,
+              "percent": 97.77,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 1253,
+              "total": 1478,
+              "percent": 84.78,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 1064,
+              "total": 1478,
+              "percent": 71.99,
+              "preserved": false
+            }
+          }
+        },
+        "1": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 63.03,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 41,
+              "total": 71,
+              "percent": 57.75,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 61,
+              "total": 71,
+              "percent": 85.92,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 52,
+              "total": 71,
+              "percent": 73.24,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 25,
+              "total": 71,
+              "percent": 35.21,
+              "preserved": false
+            }
+          }
+        },
+        "2": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 8.33,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 1,
+              "total": 3,
+              "percent": 33.33,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 0,
+              "total": 3,
+              "percent": 0.0,
+              "preserved": false
+            }
+          }
+        },
+        "3": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 75.27,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 198,
+              "total": 275,
+              "percent": 72.0,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 248,
+              "total": 275,
+              "percent": 90.18,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 201,
+              "total": 275,
+              "percent": 73.09,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 181,
+              "total": 275,
+              "percent": 65.82,
+              "preserved": false
+            }
+          }
+        },
+        "4": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 75.38,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 208,
+              "total": 332,
+              "percent": 62.65,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 292,
+              "total": 332,
+              "percent": 87.95,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 289,
+              "total": 332,
+              "percent": 87.05,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 212,
+              "total": 332,
+              "percent": 63.86,
+              "preserved": false
+            }
+          }
+        },
+        "5": {
+          "numConstraintsTotal": 4,
+          "numConstraintsPreserved": 0,
+          "percentConstraintsPreserved": 0.0,
+          "averagePercentSatisfied": 67.69,
+          "perConstraint": {
+            "GGD_0195": {
+              "satisfied": 101,
+              "total": 899,
+              "percent": 11.23,
+              "preserved": false
+            },
+            "GGD_0071": {
+              "satisfied": 864,
+              "total": 899,
+              "percent": 96.11,
+              "preserved": false
+            },
+            "GGD_0038": {
+              "satisfied": 828,
+              "total": 899,
+              "percent": 92.1,
+              "preserved": false
+            },
+            "GGD_0037": {
+              "satisfied": 641,
+              "total": 899,
+              "percent": 71.3,
+              "preserved": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

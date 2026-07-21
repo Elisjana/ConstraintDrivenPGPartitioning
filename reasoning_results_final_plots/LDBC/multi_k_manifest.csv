@@ -1,0 +1,13 @@
+dataset,algorithm,k,run_id,start_time,log_file,constraint_tag
+LDBC,KaHIP_NoReplication_Fixed,whole,run_20260720_134059,2026-07-20 13:40:56,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_whole_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,2,run_20260720_134059,2026-07-20 15:03:12,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k2_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,3,run_20260720_161125,2026-07-20 16:11:22,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k3_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,4,run_20260720_163936,2026-07-20 16:39:33,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k4_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,5,run_20260720_171501,2026-07-20 17:14:58,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k5_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,6,run_20260720_174625,2026-07-20 17:46:22,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k6_finalplots.log,GGD_0222+GGD_0195+GGD_0038+GGD_0221
+LDBC,KaHIP_NoReplication_Fixed,whole,run_20260720_174625,2026-07-20 19:35:12,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_whole_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037
+LDBC,KaHIP_NoReplication_Fixed,2,run_20260720_210739,2026-07-20 21:07:36,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k2_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037
+LDBC,KaHIP_NoReplication_Fixed,3,run_20260720_221041,2026-07-20 22:10:38,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k3_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037
+LDBC,KaHIP_NoReplication_Fixed,4,run_20260720_230354,2026-07-20 23:03:52,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k4_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037
+LDBC,KaHIP_NoReplication_Fixed,5,run_20260720_234932,2026-07-20 23:49:29,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k5_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037
+LDBC,KaHIP_NoReplication_Fixed,6,run_20260721_003538,2026-07-21 00:35:35,/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/logs/reasoning_ldbc_k6_finalplots.log,GGD_0195+GGD_0071+GGD_0038+GGD_0037

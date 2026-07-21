@@ -1,0 +1,562 @@
+{
+  "tag": "GGD_0195+GGD_0071+GGD_0038+GGD_0037",
+  "dataset": "LDBC",
+  "whole_run_id": "run_20260720_174625",
+  "per_k": {
+    "2": {
+      "run_id": "run_20260720_210739",
+      "numConstraintsTotal": 4,
+      "numConstraintsPreserved": 4,
+      "constraints": [
+        {
+          "constraintId": "GGD_0195",
+          "rhsEdgeLabels": [
+            "HAS_INTEREST",
+            "HAS_MEMBER"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "HAS_MEMBER": {
+              "expectedSrcLabel": "Forum",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            },
+            "HAS_INTEREST": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Tag",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0071",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Comment",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 649,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 649,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0038",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 649,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 649,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0037",
+          "rhsEdgeLabels": [
+            "KNOWS",
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 649,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 649,
+              "missingEdges": 0
+            },
+            "KNOWS": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 4060,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 4060,
+              "partitionNewEdgesDedupedRaw": 3260,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 3260,
+              "missingEdges": 0
+            }
+          }
+        }
+      ]
+    },
+    "3": {
+      "run_id": "run_20260720_221041",
+      "numConstraintsTotal": 4,
+      "numConstraintsPreserved": 4,
+      "constraints": [
+        {
+          "constraintId": "GGD_0195",
+          "rhsEdgeLabels": [
+            "HAS_INTEREST",
+            "HAS_MEMBER"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "HAS_MEMBER": {
+              "expectedSrcLabel": "Forum",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            },
+            "HAS_INTEREST": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Tag",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0071",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Comment",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 2452,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 2452,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0038",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 2452,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 2452,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0037",
+          "rhsEdgeLabels": [
+            "KNOWS",
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 2452,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 2452,
+              "missingEdges": 0
+            },
+            "KNOWS": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 4060,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 4060,
+              "partitionNewEdgesDedupedRaw": 6663,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 6663,
+              "missingEdges": 0
+            }
+          }
+        }
+      ]
+    },
+    "4": {
+      "run_id": "run_20260720_230354",
+      "numConstraintsTotal": 4,
+      "numConstraintsPreserved": 4,
+      "constraints": [
+        {
+          "constraintId": "GGD_0195",
+          "rhsEdgeLabels": [
+            "HAS_INTEREST",
+            "HAS_MEMBER"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "HAS_MEMBER": {
+              "expectedSrcLabel": "Forum",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            },
+            "HAS_INTEREST": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Tag",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0071",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Comment",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 398,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 398,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0038",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 398,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 398,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0037",
+          "rhsEdgeLabels": [
+            "KNOWS",
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 398,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 398,
+              "missingEdges": 0
+            },
+            "KNOWS": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 4060,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 4060,
+              "partitionNewEdgesDedupedRaw": 1849,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 1849,
+              "missingEdges": 0
+            }
+          }
+        }
+      ]
+    },
+    "5": {
+      "run_id": "run_20260720_234932",
+      "numConstraintsTotal": 4,
+      "numConstraintsPreserved": 4,
+      "constraints": [
+        {
+          "constraintId": "GGD_0195",
+          "rhsEdgeLabels": [
+            "HAS_INTEREST",
+            "HAS_MEMBER"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "HAS_MEMBER": {
+              "expectedSrcLabel": "Forum",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            },
+            "HAS_INTEREST": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Tag",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0071",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Comment",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 512,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 512,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0038",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 512,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 512,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0037",
+          "rhsEdgeLabels": [
+            "KNOWS",
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 512,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 512,
+              "missingEdges": 0
+            },
+            "KNOWS": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 4060,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 4060,
+              "partitionNewEdgesDedupedRaw": 1729,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 1729,
+              "missingEdges": 0
+            }
+          }
+        }
+      ]
+    },
+    "6": {
+      "run_id": "run_20260721_003538",
+      "numConstraintsTotal": 4,
+      "numConstraintsPreserved": 4,
+      "constraints": [
+        {
+          "constraintId": "GGD_0195",
+          "rhsEdgeLabels": [
+            "HAS_INTEREST",
+            "HAS_MEMBER"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "HAS_MEMBER": {
+              "expectedSrcLabel": "Forum",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            },
+            "HAS_INTEREST": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Tag",
+              "wholeNewEdgesRaw": 0,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 0,
+              "partitionNewEdgesDedupedRaw": 0,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 0,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0071",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Comment",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 345,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 345,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0038",
+          "rhsEdgeLabels": [
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 345,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 345,
+              "missingEdges": 0
+            }
+          }
+        },
+        {
+          "constraintId": "GGD_0037",
+          "rhsEdgeLabels": [
+            "KNOWS",
+            "LIKES"
+          ],
+          "preserved": true,
+          "perLabel": {
+            "LIKES": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Post",
+              "wholeNewEdgesRaw": 611,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 611,
+              "partitionNewEdgesDedupedRaw": 345,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 345,
+              "missingEdges": 0
+            },
+            "KNOWS": {
+              "expectedSrcLabel": "Person",
+              "expectedDstLabel": "Person",
+              "wholeNewEdgesRaw": 4060,
+              "wholeNewEdgesTypeValid": 0,
+              "wholeNewEdgesTypeInvalidExcluded": 4060,
+              "partitionNewEdgesDedupedRaw": 1201,
+              "partitionNewEdgesDedupedTypeValid": 0,
+              "partitionNewEdgesTypeInvalidExcluded": 1201,
+              "missingEdges": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}

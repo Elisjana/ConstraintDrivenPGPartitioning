@@ -1,0 +1,20 @@
+{
+  "wholeMode": "whole_dataset",
+  "partitionMode": "per_partition_total",
+  "wholeRuntimeSeconds": 2502.932,
+  "partitionTotalRuntimeSeconds": 2016.564,
+  "runtimeDifferenceSeconds": -486.368,
+  "runtimeRatio": 0.8057,
+  "wholeNewNodes": 25952,
+  "partitionTotalNewNodes": 26106,
+  "nodeClosureLoss": -154,
+  "nodeClosureRetentionPercent": 100.5934,
+  "wholeNewEdges": 139765,
+  "partitionTotalNewEdges": 99673,
+  "edgeClosureLoss": 40092,
+  "edgeClosureRetentionPercent": 71.3147,
+  "wholeClosureComputed": true,
+  "partitionClosureComputed": true,
+  "constraintPreservationRatio": 0.7590,
+  "timestamp": "2026-07-20 16:11:17"
+}
