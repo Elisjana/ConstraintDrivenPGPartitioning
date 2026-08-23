@@ -546,10 +546,23 @@ object ShinerRunner {
 
 
 
-      val unionedOpt = if (inferredDfs.isEmpty) 
+      val unionedOpt = if (inferredDfs.isEmpty)
           None
-      else 
-          Some(inferredDfs.reduce(_ union _))
+      else {
+          // Different GGDs' inferred-edge JSON for the same label can have
+          // slightly different inferred schemas (e.g. some include a raw
+          // "label" column, some don't) since Spark infers each file's
+          // schema independently. A plain `union` throws on column-count
+          // mismatch; pad missing columns with null (by name) instead —
+          // safe here since any raw "label" column gets overwritten by
+          // withColumn("label", lit(l)) right after this block anyway.
+          val allCols = inferredDfs.flatMap(_.columns).distinct
+          val normalizedDfs = inferredDfs.map { df =>
+                val missingCols = allCols.diff(df.columns)
+                missingCols.foldLeft(df) { (accDf, c) => accDf.withColumn(c, lit(null)) }
+          }
+          Some(normalizedDfs.reduce(_ unionByName _))
+      }
 
 
       unionedOpt match {case Some(rawInferred) 

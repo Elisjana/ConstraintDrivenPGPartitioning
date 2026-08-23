@@ -1,0 +1,9 @@
+{
+  "runId": "run_20260722_020856",
+  "mode": "per_partition_total",
+  "partitionId": null,
+  "experimentDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_results_baselines/LDBC/metis/runs/run_20260722_020856/partition/total",
+  "nodesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/LDBC/metis/nodes_final_k2.parquet",
+  "edgesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/LDBC/metis/relations_final_k2.parquet",
+  "shinerOutputDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/work/run_20260722_020856/part=*"
+}

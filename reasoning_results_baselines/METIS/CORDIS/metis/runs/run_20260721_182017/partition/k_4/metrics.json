@@ -1,0 +1,25 @@
+{
+  "mode": "per_partition:4",
+  "dataset": "CORDIS",
+  "kLabel": "k6",
+  "runtimeSeconds": 135.147,
+  "rawRuntimeSeconds": 308.433,
+  "engineStartupOverheadSeconds": 7.703,
+  "inputNodes": 330980,
+  "inputEdges": 690463,
+  "outputNodes": 335228,
+  "outputEdges": 693926,
+  "newNodes": 4248,
+  "newEdges": 3463,
+  "nodeGrowthPercent": 1.2835,
+  "edgeGrowthPercent": 0.5015,
+  "reasoningExitCode": 0,
+  "closureComputed": true,
+  "closureSource": "shiner_output:/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/work/run_20260721_182017/part=4/shiner_output:partition=4",
+  "violationCount": 7711,
+  "typeValidNewEdges": -1,
+  "timestamp": "2026-07-21 18:51:59",
+  "hopBreakdown": [
+    {"hop":3,"ggdCount":4,"completedCount":4,"timedOutCount":0,"totalRuntimeSeconds":135.147,"ggdIndices":[0,1,2,3]}
+  ]
+}

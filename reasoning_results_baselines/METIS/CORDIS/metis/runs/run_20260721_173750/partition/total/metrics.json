@@ -1,0 +1,25 @@
+{
+  "mode": "per_partition_total",
+  "dataset": "CORDIS",
+  "kLabel": "k5",
+  "runtimeSeconds": 912.273,
+  "rawRuntimeSeconds": 2494.102,
+  "engineStartupOverheadSeconds": 38.596,
+  "inputNodes": 2011383,
+  "inputEdges": 4586298,
+  "outputNodes": 2067226,
+  "outputEdges": 4651733,
+  "newNodes": 55843,
+  "newEdges": 65435,
+  "nodeGrowthPercent": 2.7763,
+  "edgeGrowthPercent": 1.4267,
+  "reasoningExitCode": 0,
+  "closureComputed": true,
+  "closureSource": "aggregated_partition_runs",
+  "violationCount": 121278,
+  "typeValidNewEdges": -1,
+  "timestamp": "2026-07-21 18:20:05",
+  "hopBreakdown": [
+    {"hop":3,"ggdCount":4,"completedCount":20,"timedOutCount":0,"totalRuntimeSeconds":912.273,"ggdIndices":[0,1,2,3]}
+  ]
+}

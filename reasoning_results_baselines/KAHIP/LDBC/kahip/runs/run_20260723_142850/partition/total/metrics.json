@@ -1,0 +1,26 @@
+{
+  "mode": "per_partition_total",
+  "dataset": "LDBC",
+  "kLabel": "k3",
+  "runtimeSeconds": 2150.872,
+  "rawRuntimeSeconds": 4890.115,
+  "engineStartupOverheadSeconds": 22.894,
+  "inputNodes": 3181724,
+  "inputEdges": 10437622,
+  "outputNodes": 3182890,
+  "outputEdges": 10441349,
+  "newNodes": 1166,
+  "newEdges": 3727,
+  "nodeGrowthPercent": 0.0366,
+  "edgeGrowthPercent": 0.0357,
+  "reasoningExitCode": 0,
+  "closureComputed": true,
+  "closureSource": "aggregated_partition_runs",
+  "violationCount": 4893,
+  "typeValidNewEdges": -1,
+  "timestamp": "2026-07-23 15:51:03",
+  "hopBreakdown": [
+    {"hop":2,"ggdCount":2,"completedCount":6,"timedOutCount":0,"totalRuntimeSeconds":1009.556,"ggdIndices":[1,2]},
+    {"hop":3,"ggdCount":2,"completedCount":6,"timedOutCount":0,"totalRuntimeSeconds":1141.315,"ggdIndices":[0,3]}
+  ]
+}
