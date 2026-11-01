@@ -1,7 +1,0 @@
-Manifest-Version: 1.0
-Archiver-Version: Plexus Archiver
-Built-By: ymeralli
-Created-By: Apache Maven 3.8.7
-Build-Jdk: 1.8.0_472
-Main-Class: ggd.ERRunner
-

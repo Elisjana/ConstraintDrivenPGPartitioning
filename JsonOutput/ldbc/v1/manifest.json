@@ -4,7 +4,7 @@
   "created_at": "2026-06-17T21:06:47.884452+03:00[Europe/Athens]",
   "source_root": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/constraints/LDBC",
   "counts": {
-    "GGD": 221,
+    "GGD": 8,
     "GFD": 0,
     "PGKEY": 0
   }

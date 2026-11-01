@@ -1,9 +1,0 @@
-{
-  "runId": "run_20260721_194647",
-  "mode": "whole_dataset",
-  "partitionId": null,
-  "experimentDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_results_baselines/GDELT/metis/runs/run_20260721_194647/whole",
-  "nodesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/GDELT/raw/nodes.parquet",
-  "edgesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/GDELT/raw/relations.parquet",
-  "shinerOutputDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/work/run_20260721_194647/whole_graph/shiner_output"
-}

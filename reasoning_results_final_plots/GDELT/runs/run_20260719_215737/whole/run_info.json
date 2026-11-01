@@ -1,9 +1,0 @@
-{
-  "runId": "run_20260719_215737",
-  "mode": "whole_dataset",
-  "partitionId": null,
-  "experimentDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_results_final_plots/GDELT/runs/run_20260719_215737/whole",
-  "nodesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/output/neo4jExport/nodes_whole.parquet",
-  "edgesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/output/neo4jExport/relations_whole.parquet",
-  "shinerOutputDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/work/run_20260719_215737/whole_graph/shiner_output"
-}

@@ -6,6 +6,7 @@ import scala.collection.mutable
 import java.io.File
 import org.apache.spark.sql.{SparkSession, DataFrame, Row}
 import org.apache.spark.sql.functions._
+import org.apache.spark.sql.expressions.Window
 import org.neo4j.driver._
 import scala.collection.JavaConverters._
 import com.typesafe.config.{Config, ConfigFactory}
@@ -19,8 +20,8 @@ case class Ann(gGroup: String, signature: String)
 case class SemanticGroupRelation(groupA: String, groupB: String, rel_Type: String)
 
 case class SparkGraph(
-      nodesDf:      DataFrame,   // node_ID, label, propsJson="{}" placeholder 
-      relationsData: DataFrame   // rel_ID, src_ID, dst_ID, rel_Type, propsJson="{}" 
+      nodesDf:      DataFrame,
+      relationsData: DataFrame
 )
 
 
@@ -29,7 +30,7 @@ object SemanticGroupAnnotation {
 
     val conf: Config = {
           val clusterFile  = new File("application.conf")
-          val explicitFile = new File("/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/conf/application.conf")
+          val explicitFile = new File(sys.props.getOrElse("config.file", "conf/application.conf"))
           
           val targetFile = 
 
@@ -43,8 +44,8 @@ object SemanticGroupAnnotation {
               else new File(s"${System.getProperty("user.dir")}/../conf/application.conf")
             }
 
-          if (targetFile.exists()) 
-              ConfigFactory.parseFile(targetFile).resolve()
+          if (targetFile.exists())
+              ConfigFactory.systemProperties().withFallback(ConfigFactory.parseFile(targetFile)).resolve()
           else 
               ConfigFactory.load()
     }
@@ -603,14 +604,117 @@ object SemanticGroupAnnotation {
     println()
 
 
-    val actualSizesBc = spark.sparkContext.broadcast(actualSizeMap)
-    val numShardsFn   = org.apache.spark.sql.functions.udf((g: String) => math.max(1L, math.ceil(actualSizesBc.value.getOrElse(g, 1L).toDouble / GROUP_CAP).toLong))
-    val sparkHash = org.apache.spark.sql.functions.hash(_: org.apache.spark.sql.Column)
-    
+    val totalRawEdgesForGroupWeight = graph.relationsData.count()
+    val groupEdgeAlpha = if (totalRawEdgesForGroupWeight > 0) nodeCount.toDouble / totalRawEdgesForGroupWeight.toDouble else 1.0
+    val WEIGHT_CAP: Long = (3.0 * GROUP_CAP).toLong
+    println(f"  [shard-fix] groupEdgeAlpha=$groupEdgeAlpha%.6f (totalNodes=$nodeCount, totalEdges=$totalRawEdgesForGroupWeight) WEIGHT_CAP=$WEIGHT_CAP (GROUP_CAP=$GROUP_CAP)")
+
+    val nodeDegreeMap: Map[Long, Long] = {
+          val fwd = graph.relationsData.select(col("src_ID").cast("long").as("node_ID"))
+          val rev = graph.relationsData.select(col("dst_ID").cast("long").as("node_ID"))
+          fwd.union(rev).groupBy("node_ID").agg(count(lit(1)).as("deg"))
+                .as[(Long, Long)].collect().toMap
+    }
+    def nodeWeight(n: Long): Long = 1L + (groupEdgeAlpha * nodeDegreeMap.getOrElse(n, 0L)).toLong
+
+    val nodeMergedGroup: Map[Long, String] = preFinalDfS.select("node_ID", "mergedGroup")
+          .as[(Long, String)].collect().toMap
+
+    val groupWeightMap: Map[String, Long] = nodeMergedGroup
+          .groupBy { case (_, g) => g }
+          .map { case (g, rows) => g -> rows.keys.map(nodeWeight).sum }
+
+    val oversizedGroups: Set[String] = groupWeightMap.filter(_._2 > WEIGHT_CAP).keySet
+    println(s"  [shard-fix] ${oversizedGroups.size} groups oversized by edge-aware weight " +
+          s"(vs ${actualSizeMap.count(_._2 > GROUP_CAP)} that were oversized by node count alone)")
+
+    val shardUfParent = scala.collection.mutable.Map[Long, Long]()
+    def shardUfFind(x: Long): Long = {
+          if (!shardUfParent.contains(x)) shardUfParent(x) = x
+          if (shardUfParent(x) != x) shardUfParent(x) = shardUfFind(shardUfParent(x))
+          shardUfParent(x)
+    }
+    val shardSizes = scala.collection.mutable.Map[Long, Long]()
+    nodeMergedGroup.foreach { case (n, g) =>
+          if (oversizedGroups.contains(g)) { shardUfParent(n) = n; shardSizes(n) = nodeWeight(n) }
+    }
+
+    if (oversizedGroups.nonEmpty) {
+          val lhsEdgeKeys: Set[String]  = constraints.flatMap(_.lhs.edges.map(_.label)).toSet
+          val requiredEdgeKeys: Set[String] = requirementsRows.map(_._4).toSet
+          val rhsOnlyEdgeKeys: Set[String]  = requiredEdgeKeys -- lhsEdgeKeys
+
+          val oversizedGroupsBc = spark.sparkContext.broadcast(oversizedGroups)
+          val isOversizedUdf = org.apache.spark.sql.functions.udf((g: String) => oversizedGroupsBc.value.contains(g))
+          val oversizedNodeGroupDf = preFinalDfS.select($"node_ID", $"mergedGroup").filter(isOversizedUdf($"mergedGroup"))
+          val coShardBase = unifiedIndex
+                .select($"edgeKey", $"anchorId", $"neighborId")
+                .join(oversizedNodeGroupDf.withColumnRenamed("node_ID", "anchorId").withColumnRenamed("mergedGroup", "gA"), Seq("anchorId"))
+                .join(oversizedNodeGroupDf.withColumnRenamed("node_ID", "neighborId").withColumnRenamed("mergedGroup", "gB"), Seq("neighborId"))
+                .filter($"gA" === $"gB")
+                .select($"edgeKey", $"anchorId", $"neighborId")
+                .distinct()
+                .cache()
+
+          val lhsEdgeKeysBc = spark.sparkContext.broadcast(lhsEdgeKeys)
+          val rhsOnlyEdgeKeysBc = spark.sparkContext.broadcast(rhsOnlyEdgeKeys)
+          val isLhsEdgeUdf = org.apache.spark.sql.functions.udf((e: String) => lhsEdgeKeysBc.value.contains(e))
+          val isRhsOnlyEdgeUdf = org.apache.spark.sql.functions.udf((e: String) => rhsOnlyEdgeKeysBc.value.contains(e))
+
+          val coShardPairsLhs: Array[(Long, Long)] = coShardBase.filter(isLhsEdgeUdf($"edgeKey"))
+                .select($"anchorId", $"neighborId").as[(Long, Long)].collect()
+          val coShardPairsRhs: Array[(Long, Long)] = coShardBase.filter(isRhsOnlyEdgeUdf($"edgeKey"))
+                .select($"anchorId", $"neighborId").as[(Long, Long)].collect()
+
+          println(s"  [shard-fix] ${coShardPairsLhs.length} LHS-precondition pairs (priority) + " +
+                s"${coShardPairsRhs.length} RHS-only pairs found to co-shard")
+
+          for ((a, b) <- coShardPairsLhs ++ coShardPairsRhs) {
+                val ra = shardUfFind(a); val rb = shardUfFind(b)
+                if (ra != rb) {
+                      val sa = shardSizes.getOrElse(ra, nodeWeight(ra)); val sb = shardSizes.getOrElse(rb, nodeWeight(rb))
+                      if (sa + sb <= WEIGHT_CAP) {
+                            shardUfParent(ra) = rb
+                            shardSizes(rb) = sa + sb
+                            shardSizes.remove(ra)
+                      }
+                }
+          }
+
+          val componentsByGroup: Map[String, Seq[(Long, Long)]] = nodeMergedGroup.toSeq
+                .filter { case (_, g) => oversizedGroups.contains(g) }
+                .map { case (n, g) => (g, shardUfFind(n)) }
+                .distinct
+                .groupBy(_._1)
+                .map { case (g, rows) => g -> rows.map { case (_, root) => (root, shardSizes.getOrElse(root, nodeWeight(root))) } }
+
+          val packMap = scala.collection.mutable.Map[Long, Long]()
+          componentsByGroup.values.foreach { comps =>
+                val sorted = comps.sortBy(_._2)
+                if (sorted.size >= 2) {
+                      var binRoot = sorted.head._1
+                      var binSize = sorted.head._2
+                      for ((root, sz) <- sorted.tail) {
+                            if (binSize + sz <= WEIGHT_CAP) { packMap(root) = binRoot; binSize += sz }
+                            else { binRoot = root; binSize = sz }
+                      }
+                }
+          }
+
+          shardUfParent.keys.toSeq.foreach { n =>
+                val r = shardUfFind(n)
+                shardUfParent(n) = packMap.getOrElse(r, r)
+          }
+    }
+
+    val shardKeyBc = spark.sparkContext.broadcast(
+          nodeMergedGroup.map { case (n, g) => n -> (if (oversizedGroups.contains(g)) shardUfFind(n).toString else "0") }
+    )
+    val shardKeyUdf = org.apache.spark.sql.functions.udf((n: Long) => shardKeyBc.value.getOrElse(n, "0"))
+
     val finalMatchesDf = preFinalDfS
-          .withColumn("numShards", numShardsFn($"mergedGroup"))
-          .withColumn("shardIdx",  abs(sparkHash(shardHashKey($"instanceId", $"node_ID")).cast("long")) % $"numShards")
-          .withColumn("finalGroup", concat($"mergedGroup", lit("_"), $"shardIdx"))
+          .withColumn("shardKey", shardKeyUdf($"node_ID"))
+          .withColumn("finalGroup", concat($"mergedGroup", lit("_"), $"shardKey"))
           .select("node_ID", "finalGroup")
           .cache()
 
@@ -670,9 +774,6 @@ object SemanticGroupAnnotation {
           labelFallbackMap.map { case (lbl, mergedGrp) => lbl -> mergedToFinal.getOrElse(mergedGrp, mergedGrp)}
     }
 
-    val labelFallbackBc  = spark.sparkContext.broadcast(resolvedLabelFallback)
-    val labelFallbackUdf = org.apache.spark.sql.functions.udf((lbl: String) => labelFallbackBc.value.getOrElse(lbl, smallestFinalGroup))
-
     println()
     println("=" * 70)
     println("LABEL FALLBACK MAP (unmatched nodes → group, no orphan bucket)")
@@ -692,8 +793,11 @@ object SemanticGroupAnnotation {
           .cache()
     val unmatchedCount = unmatchedNodesDf.count()
 
+    val finalWeightMap: Map[String, Long] = finalMatchesDf.select("node_ID", "finalGroup")
+          .as[(Long, String)].collect()
+          .groupBy(_._2).map { case (g, rows) => g -> rows.map { case (n, _) => nodeWeight(n) }.sum }
 
-    val neighborFallbackDf: DataFrame = 
+    val neighborFallbackDf: DataFrame =
     if (unmatchedCount == 0L) {spark.createDataFrame(Seq.empty[org.apache.spark.sql.Row].asJava, new org.apache.spark.sql.types.StructType()
         .add("nfNodeId",              org.apache.spark.sql.types.LongType)
         .add("neighborFallbackGroup", org.apache.spark.sql.types.StringType))
@@ -713,11 +817,58 @@ object SemanticGroupAnnotation {
             .groupBy(col("node_ID"), $"finalGroup")
             .agg(count(lit(1)).as("connCount"))
 
-        unmatchedNeighborCountDf
-            .groupBy("node_ID")
-            .agg(max(struct($"connCount", $"finalGroup")).as("best"))
-            .select(col("node_ID").as("nfNodeId"),col("best.finalGroup").as("neighborFallbackGroup"))
-            .cache()
+        val topCandidatesDf = unmatchedNeighborCountDf
+            .withColumn("rnk", org.apache.spark.sql.functions.row_number()
+                  .over(org.apache.spark.sql.expressions.Window.partitionBy("node_ID").orderBy(col("connCount").desc)))
+            .filter($"rnk" <= 5)
+            .select($"node_ID", $"finalGroup", $"connCount")
+
+        val candidatesLocal: Array[(Long, String, Long)] = topCandidatesDf.collect()
+              .map(r => (r.getLong(0), r.getString(1), r.getLong(2)))
+
+        val byNode: Seq[(Long, Seq[(String, Long)])] = candidatesLocal
+              .groupBy(_._1).toSeq
+              .map { case (n, rows) => n -> rows.map(r => (r._2, r._3)).sortBy(-_._2).toSeq }
+              .sortBy { case (_, cands) => -cands.head._2 }
+
+        val groupRunningSize = scala.collection.mutable.HashMap[String, Long]()
+        groupRunningSize ++= finalWeightMap
+
+        val assigned = new Array[(Long, String)](byNode.size)
+        val overflowBins = scala.collection.mutable.HashMap[String, (String, Long)]()
+        var overflowCounter = 0
+        var i = 0
+        for ((nodeId, cands) <- byNode) {
+              val w = nodeWeight(nodeId)
+              val fit = cands.find { case (g, _) => groupRunningSize.getOrElse(g, 0L) < WEIGHT_CAP }
+              fit match {
+                    case Some((g, _)) =>
+                          assigned(i) = (nodeId, g)
+                          groupRunningSize(g) = groupRunningSize.getOrElse(g, 0L) + w
+                    case None =>
+                          val seed = cands.head._1
+                          val (binId, binSize) = overflowBins.getOrElse(seed, { overflowCounter += 1; (s"${seed}_ovf$overflowCounter", 0L) })
+                          if (binSize < WEIGHT_CAP) {
+                                assigned(i) = (nodeId, binId)
+                                overflowBins(seed) = (binId, binSize + w)
+                          } else {
+                                overflowCounter += 1
+                                val newBinId = s"${seed}_ovf$overflowCounter"
+                                assigned(i) = (nodeId, newBinId)
+                                overflowBins(seed) = (newBinId, w)
+                          }
+              }
+              i += 1
+        }
+
+        println(s"  [neighbour-fallback cap] ${byNode.size} unmatched-with-neighbours nodes assigned, " +
+              s"${overflowBins.size} overflow buckets opened (weight cap=$WEIGHT_CAP)")
+
+        val assignedRows = assigned.map { case (n, g) => org.apache.spark.sql.Row(n, g) }.toSeq.asJava
+        spark.createDataFrame(assignedRows, new org.apache.spark.sql.types.StructType()
+              .add("nfNodeId",              org.apache.spark.sql.types.LongType)
+              .add("neighborFallbackGroup", org.apache.spark.sql.types.StringType))
+              .cache()
     }
 
 
@@ -725,11 +876,76 @@ object SemanticGroupAnnotation {
     val neighborFallbackCount = neighborFallbackDf.count()
     println(f" [neighbor-fallback] $neighborFallbackCount nodes assigned via most-connected neighbor " + f"in ${(System.currentTimeMillis() - tNbFallback) / 1000.0}%.1fs")
 
-    
+    val tLbFallback = System.currentTimeMillis()
+    val labelFallbackDf: DataFrame = {
+          val trulyIsolatedDf = unmatchedNodesDf
+                .join(neighborFallbackDf.select($"nfNodeId"), col("node_ID") === col("nfNodeId"), "left_anti")
+          val isolatedCount = trulyIsolatedDf.count()
+
+          if (isolatedCount == 0L) {
+                spark.createDataFrame(Seq.empty[org.apache.spark.sql.Row].asJava, new org.apache.spark.sql.types.StructType()
+                      .add("lfNodeId",           org.apache.spark.sql.types.LongType)
+                      .add("labelFallbackGroup", org.apache.spark.sql.types.StringType))
+          } else {
+                val postNeighbourFallbackSizeMap: Map[String, Long] = {
+                      val nfWeights = neighborFallbackDf.select($"nfNodeId", $"neighborFallbackGroup")
+                            .as[(Long, String)].collect()
+                            .groupBy(_._2).map { case (g, rows) => g -> rows.map { case (n, _) => nodeWeight(n) }.sum }
+                      val merged = scala.collection.mutable.HashMap[String, Long]()
+                      merged ++= finalWeightMap
+                      nfWeights.foreach { case (g, w) => merged(g) = merged.getOrElse(g, 0L) + w }
+                      merged.toMap
+                }
+
+                val isolatedLocal: Array[(Long, String)] = trulyIsolatedDf.select($"node_ID", $"label")
+                      .collect().map(r => (r.getLong(0), r.getString(1)))
+
+                val groupRunningSize = scala.collection.mutable.HashMap[String, Long]()
+                groupRunningSize ++= postNeighbourFallbackSizeMap
+
+                val assigned = new Array[(Long, String)](isolatedLocal.length)
+                val overflowBins = scala.collection.mutable.HashMap[String, (String, Long)]()
+                var overflowCounter = 0
+                var i = 0
+                for ((nodeId, lbl) <- isolatedLocal) {
+                      val base = resolvedLabelFallback.getOrElse(lbl, smallestFinalGroup)
+                      val w = nodeWeight(nodeId)
+                      if (groupRunningSize.getOrElse(base, 0L) < WEIGHT_CAP) {
+                            assigned(i) = (nodeId, base)
+                            groupRunningSize(base) = groupRunningSize.getOrElse(base, 0L) + w
+                      } else {
+                            val (binId, binSize) = overflowBins.getOrElse(base, { overflowCounter += 1; (s"${base}_lovf$overflowCounter", 0L) })
+                            if (binSize < WEIGHT_CAP) {
+                                  assigned(i) = (nodeId, binId)
+                                  overflowBins(base) = (binId, binSize + w)
+                            } else {
+                                  overflowCounter += 1
+                                  val newBinId = s"${base}_lovf$overflowCounter"
+                                  assigned(i) = (nodeId, newBinId)
+                                  overflowBins(base) = (newBinId, w)
+                            }
+                      }
+                      i += 1
+                }
+
+                println(s"  [label-fallback cap] ${isolatedLocal.length} truly-isolated nodes assigned, " +
+                      s"${overflowBins.size} overflow buckets opened (weight cap=$WEIGHT_CAP)")
+
+                val assignedRows = assigned.map { case (n, g) => org.apache.spark.sql.Row(n, g) }.toSeq.asJava
+                spark.createDataFrame(assignedRows, new org.apache.spark.sql.types.StructType()
+                      .add("lfNodeId",           org.apache.spark.sql.types.LongType)
+                      .add("labelFallbackGroup", org.apache.spark.sql.types.StringType))
+                      .cache()
+          }
+    }
+    val labelFallbackCount = labelFallbackDf.count()
+    println(f" [label-fallback] $labelFallbackCount nodes assigned via capped label bucket " + f"in ${(System.currentTimeMillis() - tLbFallback) / 1000.0}%.1fs")
+
     val joinedDf = graph.nodesDf
         .join(finalMatchesDf.select($"node_ID".as("mNodeId"), $"finalGroup"),graph.nodesDf("node_ID") === col("mNodeId"), "left")
         .join(neighborFallbackDf, graph.nodesDf("node_ID") === col("nfNodeId"), "left")
-        .withColumn("g_group", coalesce($"finalGroup", $"neighborFallbackGroup", labelFallbackUdf($"label")))
+        .join(labelFallbackDf, graph.nodesDf("node_ID") === col("lfNodeId"), "left")
+        .withColumn("g_group", coalesce($"finalGroup", $"neighborFallbackGroup", $"labelFallbackGroup", lit(smallestFinalGroup)))
         .withColumn("match_source", when($"finalGroup".isNotNull, lit("pattern")).when($"neighborFallbackGroup".isNotNull, lit("neighbour_fallback")).otherwise(lit("label_fallback")))
         .withColumn("g_group_merged", concat(lit("gM:"), $"g_group"))
         .select(graph.nodesDf("node_ID"), $"label", $"g_group", $"g_group_merged", $"match_source", $"propsJson")
@@ -903,17 +1119,28 @@ object SemanticGroupAnnotation {
                     min("instanceId").as("instanceId"))
 
   
-  def choosePerNodeGroupAndInstance(matchesWithMergedGroupDf: DataFrame): DataFrame =
-        matchesWithMergedGroupDf
+  def choosePerNodeGroupAndInstance(matchesWithMergedGroupDf: DataFrame): DataFrame = {
+        val hubChoiceDf = matchesWithMergedGroupDf
+              .filter(col("isAnchor"))
               .groupBy("matchedNodeId")
-              .agg(
-                    min(when(col("isAnchor"),  struct(col("mergedGroup"), col("instanceId")))).as("hubChoice"),
-                    min(when(!col("isAnchor"), struct(col("mergedGroup"), col("instanceId")))).as("nbChoice"))
+              .agg(min(struct(col("mergedGroup"), col("instanceId"))).as("hubChoice"))
+
+        val nbChoiceDf = matchesWithMergedGroupDf
+              .filter(!col("isAnchor"))
+              .groupBy("matchedNodeId", "mergedGroup")
+              .agg(count(lit(1)).as("cnt"), min(col("instanceId")).as("instanceId"))
+              .withColumn("rn", row_number().over(
+                    Window.partitionBy("matchedNodeId").orderBy(col("cnt").desc, col("mergedGroup").asc)))
+              .filter(col("rn") === 1)
+              .select(col("matchedNodeId"), struct(col("mergedGroup"), col("instanceId")).as("nbChoice"))
+
+        hubChoiceDf.join(nbChoiceDf, Seq("matchedNodeId"), "outer")
               .withColumn("chosen", coalesce(col("hubChoice"), col("nbChoice")))
               .select(
                     col("matchedNodeId").as("node_ID"),
                     col("chosen.mergedGroup").as("mergedGroup"),
                     col("chosen.instanceId").as("instanceId"))
+  }
 
   
   def shardHashKey(instanceIdCol: org.apache.spark.sql.Column, nodeIdCol: org.apache.spark.sql.Column): org.apache.spark.sql.Column =

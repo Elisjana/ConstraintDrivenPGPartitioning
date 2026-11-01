@@ -1,2 +1,0 @@
-timestamp,wholeMode,partitionMode,wholeRuntimeSeconds,partitionTotalRuntimeSeconds,runtimeDifferenceSeconds,runtimeRatio,wholeNewNodes,partitionTotalNewNodes,nodeClosureLoss,nodeClosureRetentionPercent,wholeNewEdges,partitionTotalNewEdges,edgeClosureLoss,edgeClosureRetentionPercent,wholeClosureComputed,partitionClosureComputed,constraintPreservationRatio
-2026-07-21 16:04:22,whole_dataset,per_partition_total,1193.525,974.901,-218.624,0.8168,76513,72908,3605,95.2884,329764,165509,164255,50.1901,true,true,0.5868

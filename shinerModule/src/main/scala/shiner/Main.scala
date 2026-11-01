@@ -93,19 +93,32 @@ object Main {
 
       def main(args: Array[String]): Unit = {
 
+            val jvmMainStartMs = System.currentTimeMillis()
+
             val conf: TSConfig = {
                   val config = ConfigFactory.load().resolve()
                   println(s"[DEBUG] Loaded config; activeDataset=${config.getString("activeDataset")}")
 
-                  config 
+                  config
             }
 
-            val spark = SparkSession.builder()
-                  .appName("shinerModule")
-                  .config("spark.sql.ui.retainedExecutions", "0")
-                  .config("spark.ui.enabled", "false")
-                  .config("spark.sql.sources.useV1SourceList", "parquet,csv,json,orc,text")  
-                  .getOrCreate()
+            val schedulingDelaySeconds: Double =
+                  if (conf.hasPath("shiner.submittedAtEpochMs"))
+                        math.max(0.0, (jvmMainStartMs - conf.getLong("shiner.submittedAtEpochMs")).toDouble / 1000.0)
+                  else -1.0
+
+            val spark = {
+                  val builder = SparkSession.builder()
+                        .appName("shinerModule")
+                        .config("spark.sql.ui.retainedExecutions", "0")
+                        .config("spark.ui.enabled", "false")
+                        .config("spark.sql.sources.useV1SourceList", "parquet,csv,json,orc,text")
+
+                  if (conf.hasPath("shiner.forceLocalSparkMaster"))
+                        builder.master(conf.getString("shiner.forceLocalSparkMaster"))
+
+                  builder.getOrCreate()
+            }
 
 
       try {
@@ -152,7 +165,8 @@ object Main {
             ensureDir(experimentsRoot)
             ensureDir(runsRoot)
 
-            val runId   = resolveExperimentRunId(executionMode, runsRoot, activeDataset)
+            val runId   = if (conf.hasPath("shiner.runId")) conf.getString("shiner.runId")
+                        else resolveExperimentRunId(executionMode, runsRoot, activeDataset)
             val runRoot = s"$runsRoot/$runId"
             ensureDir(runRoot)
 
@@ -163,8 +177,10 @@ object Main {
             val nodeLabelCol = conf.getString("shiner.nodeLabelCol")
             val relTypeCol   = conf.getString("shiner.relTypeCol")
 
-            val nodeLabels = ReasoningMetrics.distinctNodeLabels(spark, nodesInputPath, nodeLabelCol)
-            val edgeLabels = ReasoningMetrics.distinctEdgeLabels(spark, edgesInputPath, relTypeCol)
+            val (constraintNodeLabels, constraintEdgeLabels, _) =
+                  ShinerRunner.extractLabelsAndRestrictionsFromConstraints(constraintsJsonl)
+            val nodeLabels = ReasoningMetrics.distinctNodeLabels(spark, nodesInputPath, nodeLabelCol) ++ constraintNodeLabels
+            val edgeLabels = ReasoningMetrics.distinctEdgeLabels(spark, edgesInputPath, relTypeCol) ++ constraintEdgeLabels
 
 
 
@@ -191,7 +207,8 @@ object Main {
             maxTimeoutMs        = if (conf.hasPath("shiner.maxTimeoutMs")) conf.getLong("shiner.maxTimeoutMs") else 86400000L,
             subgraphThreshold   = if (conf.hasPath("shiner.subgraphThreshold")) conf.getLong("shiner.subgraphThreshold") else 1000000L,
             subprocessHeapGb    = heapGb,
-            coresPerPartition   = coresPerPartition
+            coresPerPartition   = coresPerPartition,
+            maxClosureRounds    = if (conf.hasPath("shiner.maxClosureRounds")) conf.getInt("shiner.maxClosureRounds") else 10
       )
 
       executionMode match {
@@ -241,13 +258,16 @@ object Main {
                   runtimeSeconds = reasoningOnlySeconds,
                   rawRuntimeSeconds = rawRuntimeSeconds,
                   engineStartupOverheadSeconds = result.startupOverheadSeconds,
+                  schedulingDelaySeconds = schedulingDelaySeconds,
                   before = before,
                   after = afterResult.after,
                   exitCode = result.exitCode,
                   closureComputed = afterResult.closureComputed,
                   closureSource = afterResult.closureSource,
                   hopBreakdown = result.hopSummaries,
-                  typeValidNewEdges = typeValidNewEdges
+                  typeValidNewEdges = typeValidNewEdges,
+                  closureRoundsRun = result.closureRoundsRun,
+                  closureConverged = result.closureConverged
             )
 
             ReasoningMetrics.writeMetricsJson(metrics, s"$wholeDir/metrics.json")
@@ -304,10 +324,19 @@ object Main {
                   shinerExit: Int,
                   hopSummaries: Seq[ReasoningMetrics.HopSummary],
                   firstReasoningStartNs: Long,
-                  lastReasoningEndNs: Long
+                  lastReasoningEndNs: Long,
+                  closureRoundsRun: Int,
+                  closureConverged: Boolean
             )
 
-            val results = (0 to maxPartition).map { p =>
+            val distributedOnlyPartition: Option[Int] =
+                  if (conf.hasPath("shiner.distributedOnlyPartition")) Some(conf.getInt("shiner.distributedOnlyPartition")) else None
+            val partitionsToRun: Seq[Int] = distributedOnlyPartition match {
+                  case Some(p) => Seq(p)
+                  case None    => (0 to maxPartition)
+            }
+
+            val results = partitionsToRun.map { p =>
                   val actualRunOutDir = s"$baseOutDir/work/$runId"
                   val shinerOutputDir = s"$actualRunOutDir/part=$p/shiner_output"
 
@@ -336,7 +365,7 @@ object Main {
                         partitionId = Some(p)
                   )
 
-                  PartResult(p, reasoningOnlySeconds, rawRuntimeSeconds, result.startupOverheadSeconds, before, afterResult, result.exitCode, result.hopSummaries, result.firstReasoningStartNs, result.lastReasoningEndNs)
+                  PartResult(p, reasoningOnlySeconds, rawRuntimeSeconds, result.startupOverheadSeconds, before, afterResult, result.exitCode, result.hopSummaries, result.firstReasoningStartNs, result.lastReasoningEndNs, result.closureRoundsRun, result.closureConverged)
             }
 
             val wallClockEndNs = System.nanoTime()
@@ -351,6 +380,8 @@ object Main {
             var totalAfterEdges     = 0L
             var allClosureComputed  = true
             var aggregatedExitCode  = 0
+            var maxClosureRoundsRun = 0
+            var allClosureConverged = true
 
             results.foreach { r =>
                   val metrics = ReasoningMetrics.computeRunMetrics(
@@ -360,12 +391,15 @@ object Main {
                         runtimeSeconds = r.runtimeSeconds,
                         rawRuntimeSeconds = r.rawRuntimeSeconds,
                         engineStartupOverheadSeconds = r.startupOverheadSeconds,
+                        schedulingDelaySeconds = schedulingDelaySeconds,
                         before = r.before,
                         after = r.afterResult.after,
                         exitCode = r.shinerExit,
                         closureComputed = r.afterResult.closureComputed,
                         closureSource = r.afterResult.closureSource,
-                        hopBreakdown = r.hopSummaries
+                        hopBreakdown = r.hopSummaries,
+                        closureRoundsRun = r.closureRoundsRun,
+                        closureConverged = r.closureConverged
                   )
 
             ReasoningMetrics.appendMetricsCsv(metrics, s"$experimentsRoot/metrics_summary.csv")
@@ -390,6 +424,8 @@ object Main {
                 else r.before.edgeCount)
 
             allClosureComputed = allClosureComputed && r.afterResult.closureComputed
+            maxClosureRoundsRun = math.max(maxClosureRoundsRun, r.closureRoundsRun)
+            allClosureConverged = allClosureConverged && r.closureConverged
 
             if (r.shinerExit != 0) aggregatedExitCode = r.shinerExit
 
@@ -398,6 +434,7 @@ object Main {
 
 
 
+            if (distributedOnlyPartition.isEmpty) {
             val aggregatedHopSummaries: Seq[ReasoningMetrics.HopSummary] =
                   results.flatMap(_.hopSummaries)
                         .groupBy(_.hop)
@@ -439,13 +476,16 @@ object Main {
                         runtimeSeconds = sumRuntimeSeconds,
                         rawRuntimeSeconds = wallClockRuntimeSeconds,
                         engineStartupOverheadSeconds = totalStartupOverheadSecs,
+                        schedulingDelaySeconds = schedulingDelaySeconds,
                         before = ReasoningMetrics.GraphCounts(totalBeforeNodes, totalBeforeEdges),
                         after = ReasoningMetrics.GraphCounts(totalAfterNodes, totalAfterEdges),
                         exitCode = aggregatedExitCode,
                         closureComputed = allClosureComputed,
                         closureSource = if (allClosureComputed) "aggregated_partition_runs" else "not_fully_available",
                         hopBreakdown = aggregatedHopSummaries,
-                        typeValidNewEdges = typeValidNewEdges
+                        typeValidNewEdges = typeValidNewEdges,
+                        closureRoundsRun = maxClosureRoundsRun,
+                        closureConverged = allClosureConverged
                   )
 
                   ReasoningMetrics.writeMetricsJson(totalMetrics, s"$totalRoot/metrics.json")
@@ -465,6 +505,7 @@ object Main {
                   ReasoningMetrics.appendMetricsCsv(totalMetrics, s"$experimentsRoot/metrics_summary.csv")
 
                   tryWriteComparison(runRoot, experimentsRoot)
+            }
 
                   case other => throw new RuntimeException(s"Unknown mode: $other")
             }

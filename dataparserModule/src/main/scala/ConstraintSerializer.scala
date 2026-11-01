@@ -6,12 +6,10 @@ import scala.util.Try
 import scala.collection.mutable
 import scala.collection.JavaConverters._
 import ujson._
-import utils.CommonUtils
 
 
 object ConstraintSerializer {
 
-//################################################################### Create Json schema structure ###################################################################
     case class Node(varName: String, label: String)
     case class Edge(varName: String, label: String, src: String, dst: String)
     case class Side(nodes: Vector[Node], edges: Vector[Edge])
@@ -25,14 +23,12 @@ object ConstraintSerializer {
         rhs: Option[Side] 
     )
 
-    //################################################################### Add regex patterns for parsing constraint TXT files ###################################################################
     private val nodeRe   = """(?i)^\s*Node:\s*([A-Za-z0-9_]+)\s+Label:([A-Za-z0-9_]+)\s*$""".r
     private val edgeRe   = """(?i)^\s*Edge:\s*([A-Za-z0-9_]+)\s+Label:([A-Za-z0-9_]+)\s+Source:([A-Za-z0-9_]+)\s+Target:([A-Za-z0-9_]+)\s*$""".r
     private val lhsHdr   = """(?i)^----\s*Source\s+Graph\s+Pattern\s*:\s*----\s*$""".r
     private val rhsHdr   = """(?i)^--------\s*Target\s+Graph\s+Pattern\s*--------\s*$""".r
     private val ignoreHr = """(?i)^\s*-{2,}\s*Source\s+Constraints\s*-{2,}\s*$""".r
 
-    //#################################################### Converts identifiers into uniform variable names #######################################################
     private def toVar(raw: String): String = "n" + raw.replaceAll("""[^A-Za-z0-9_]""", "_")
 
     private def stripPrefix(label: String, dataset: String): String = {
@@ -40,7 +36,6 @@ object ConstraintSerializer {
         if (label.startsWith(prefix)) label.drop(prefix.length) else label
     }
 
-    //#################################################### Parse TXT lines and convert nodes and edges to objects ################################################
     private def parseSide(lines: Vector[String], dataset: String): Side = {
         val nodes = mutable.LinkedHashMap[String, Node]()
         val edges = mutable.ArrayBuffer[Edge]()
@@ -58,7 +53,6 @@ object ConstraintSerializer {
         Side(nodes.values.toVector, edges.toVector)
     }
 
-    //################################################# Split sections, remove irrelevant data, and extract [LHS, RHS] ############################################
 
     private def splitSections(all: Vector[String]): (Vector[String], Vector[String]) = {
             val lhsStart = all.indexWhere { case lhsHdr() => true; case _ => false }
@@ -82,7 +76,6 @@ object ConstraintSerializer {
 
     private def listTxt(dir: Path): Vector[Path] = listChildren(dir).filter(p => Files.isRegularFile(p) && p.getFileName.toString.toLowerCase.endsWith(".txt"))
 
-    //######################################################### Convert txt constraints to JSON #####################################################
 
     private def constraintToJson(c: ConstraintRec): Value = {
         val lhsNodes = c.lhs.nodes.map(n => Obj("var" -> n.varName, "label" -> n.label))
@@ -103,9 +96,8 @@ object ConstraintSerializer {
         obj
     }
     
-    //######################################################### Process dataset folders i.e., LDBC #####################################################
 
-    def processDataset(datasetDir: Path, version: String, outRoot: Path): Unit = {
+    def processDataset(datasetDir: Path, version: String, outRoot: Path, selected: Seq[(String, String)] = Seq.empty): Unit = {
         val dataset = datasetDir.getFileName.toString
         val ggdDir  = datasetDir.resolve("GGDs")
         val gfdDir  = datasetDir.resolve("GFDs")
@@ -126,7 +118,13 @@ object ConstraintSerializer {
         val outJsonl = outDir.resolve("constraints.jsonl")
         val outMan   = outDir.resolve("manifest.json")
 
+        val selectedIds = selected.toMap
+        val missing = selected.map(_._1).filterNot(name => targets.exists(_._2.getFileName.toString == name))
+        if (missing.nonEmpty)
+            throw new RuntimeException(s"Selected constraint files not found under $datasetDir: ${missing.mkString(", ")}")
+
         val linesOut = mutable.ArrayBuffer[String]()
+        val byFile   = mutable.Map[String, (String, String)]()
         val counts   = mutable.Map("GGD"->0, "GFD"->0, "PGKEY"->0).withDefaultValue(0)
         var idx = 1
 
@@ -136,7 +134,7 @@ object ConstraintSerializer {
         val (lhsLines, rhsLines) = splitSections(raw)
         val lhs = parseSide(lhsLines, dataset)
         val rhs = if (ctype == "GGD" && rhsLines.nonEmpty) Some(parseSide(rhsLines, dataset)) else None
-        val id = s"${ctype}_${"%04d".format(idx)}"
+        val id = selectedIds.getOrElse(path.getFileName.toString, s"${ctype}_${"%04d".format(idx)}")
 
         val rec = ConstraintRec(
             id = id,
@@ -147,12 +145,19 @@ object ConstraintSerializer {
         )
 
         val json = constraintToJson(rec)
-        linesOut += ujson.write(json) 
-        counts.update(ctype, counts(ctype) + 1)
+        byFile(path.getFileName.toString) = (ctype, ujson.write(json))
         idx += 1
     }
 
-    Files.write(outJsonl, linesOut.mkString("\n").getBytes(StandardCharsets.UTF_8))
+    val order = if (selected.nonEmpty) selected.map(_._1) else targets.sortBy(_._2.toString).map(_._2.getFileName.toString)
+    order.foreach { name =>
+        val (ctype, line) = byFile(name)
+        linesOut += line
+        counts.update(ctype, counts(ctype) + 1)
+    }
+    if (selected.nonEmpty) println(s"[INFO] ${dataset}: selected ${selected.size} of ${targets.size} constraint files: ${selected.map { case (f, i) => s"$f=$i" }.mkString(" ")}")
+
+    Files.write(outJsonl, linesOut.mkString("", "\n", "\n").getBytes(StandardCharsets.UTF_8))
     println(s"[OK] ${dataset}: wrote ${linesOut.size} constraints → $outJsonl")
 
     val manifest = Obj(
@@ -171,7 +176,6 @@ object ConstraintSerializer {
         println(s"[OK] ${dataset}: wrote manifest → $outMan")
     }
 
-    //################################################################### Process *all* datasets under an input root ###################################################################
 
     def processAll(inputRoot: Path, version: String, outRoot: Path): Unit = {
         if (!Files.isDirectory(inputRoot)) {

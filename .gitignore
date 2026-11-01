@@ -1,22 +1,17 @@
-# Metals (Scala language server) specific
 .metals/
 .bloop/
 .bsp/
 .scala-build/
 
-# sbt specific
 target/
 project/target/
 project/project/
 .history
 
-# SPARK
 spark-*
 
-# Worksheets (e.g., Ammonite)
 *.worksheet.sc
 
-# IntelliJ IDEA specific
 .idea/
 *.iml
 *.iws
@@ -28,7 +23,6 @@ spark-*
 .ser
 .crc
 
-# Eclipse specific
 .bin/
 .cache-main
 .cache-tests
@@ -38,110 +32,49 @@ spark-*
 .scala_dependencies
 .worksheet
 
-# Ignore everything inside datasets/
-datasets/LDBC/**
-datasets/CORDIS/**
-datasets/DBLP/**
-datasets/GDELT/**
-
-datasets/LDBC_SAMPLE_DATA/**
-datasets/LDBC_SAMPLE_BASED/**
-!datasets/LDBC/*.zip
-datasets/LDBC/ldbc_inputs1
-datasets/LDBC/ldbc_inputs2
-datasets/LDBC/ldbc_inputs3
-datasets/LDBC/ldbc_inputs4
-datasets/LDBC/original
-
 neo4j-community-4.4.12-windows.zip
 neo4j-community-4.4.12-*/
 neo4j-*/               
 *.zip   
 
 
-# =========================
-# DATA → ignore everything
-# =========================
-data/
-
-# =========================
-# OUTPUT → ignore everything
-# =========================
-output/
 
 
-# =========================
-# EXTERNAL JARS
-# Keep folder, ignore contents
-# =========================
+
 external-jars/*
 !external-jars/.gitkeep
 
 venv/
 __pycache__/
 
-reasoning_shiner
-reasoning_results
-reasoning_results_backup
-embeddingModule/
 benchmark/
 *.parquet
 *.log
 
+PIPELINE_OUTPUT/
+DISTRIBUTED_OUTPUT/
+DISTRIBUTED_FIXED_ANNOTATION_OUTPUT/
 
-# =========================
-# .py FILES → ignore everything
-# =========================
-**/plot_annotation.py
-**/plot_pgpartitioner.py
-**/plot_reasoning.py
-**/gdelt_extract_v1.py
-**/dblp_extract.py
-**/export_results_excel.py
+paper_analysis/
 
 
-# =========================
-# .sh FILES → ignore everything
-# =========================
-**/cleanup-root.sh
-**/cleanup.sh
-**/clearNeo4jData.sh
-
-
-**/run_java8_local.sh
-**/dblp_extract.sh
-**/run_java8_shiner_spark.sh
-**/run_java8.sh
-
-**/run_java11_exporter_spark.sh
-**/run_java11_local.sh
-**/run_java11_pgpartitioner.sh
-**/run_java11_spark.sh
-**/run_java11.sh
-
-**/run_java11_annotation_spark.sh
-**/run_java11_annotation.sh
-
-**/run_shiner.sh
-**/run_embedding_pipeline_spark.sh
-
-**/run_multi_k_reasoning.sh
-**/run_kahip_baseline.sh
-**/run_metis_baseline.sh
-
-
-**/neo4j_manager.sh
-
-
-# =========================
-# Data SAMPLES → ignore everything
-# =========================
-**/sample_ldbc.py
-**/start-worker.sh
-
-
-# =========================
-# LOG FILES → ignore everything
-# =========================
 **/run.log
 **/output.log
+
+webapp/
+**/__pycache__/
+import.report
+.vscode/
+META-INF/
+logs/
+
+run_capPG_local.sh
+tools/
+JsonOutput_archive/
+project/metals.sbt
+constraints_original/
+
+datasets/
+scripts/baselines/
+scripts/datasets/
+experiments/

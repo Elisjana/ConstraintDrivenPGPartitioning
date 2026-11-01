@@ -37,9 +37,10 @@ object ReasoningMetrics {
             mode: String,
             dataset: String = "",
             kLabel: String = "",
-            runtimeSeconds: Double,                          
-            rawRuntimeSeconds: Double = 0.0,                  
-            engineStartupOverheadSeconds: Double = 0.0,       
+            runtimeSeconds: Double,
+            rawRuntimeSeconds: Double = 0.0,
+            engineStartupOverheadSeconds: Double = 0.0,
+            schedulingDelaySeconds: Double = -1.0,
             inputNodes: Long,
             inputEdges: Long,
             outputNodes: Long,
@@ -54,7 +55,9 @@ object ReasoningMetrics {
             violationCount: Long,
             timestamp: String,
             hopBreakdown: Seq[HopSummary] = Seq.empty,
-            typeValidNewEdges: Long = -1L
+            typeValidNewEdges: Long = -1L,
+            closureRoundsRun: Int = 1,
+            closureConverged: Boolean = true
       )
 
       case class ComparisonMetrics(
@@ -299,7 +302,7 @@ object ReasoningMetrics {
             val lower = path.toLowerCase
 
             if (lower.endsWith(".json")) {
-                  spark.read.option("multiLine", "true").json(path)
+                  spark.read.json(path)
 
             } else if (lower.endsWith(".jsonl")) {
                   spark.read.json(path)
@@ -619,13 +622,16 @@ object ReasoningMetrics {
             runtimeSeconds: Double,
             rawRuntimeSeconds: Double = 0.0,
             engineStartupOverheadSeconds: Double = 0.0,
+            schedulingDelaySeconds: Double = -1.0,
             before: GraphCounts,
             after: GraphCounts,
             exitCode: Int,
             closureComputed: Boolean,
             closureSource: String,
             hopBreakdown: Seq[HopSummary] = Seq.empty,
-            typeValidNewEdges: Long = -1L
+            typeValidNewEdges: Long = -1L,
+            closureRoundsRun: Int = 1,
+            closureConverged: Boolean = true
 
       ): RunMetrics = {
             val effectiveAfter = if (closureComputed) after else before
@@ -648,6 +654,7 @@ object ReasoningMetrics {
                   runtimeSeconds = runtimeSeconds,
                   rawRuntimeSeconds = if (rawRuntimeSeconds > 0) rawRuntimeSeconds else runtimeSeconds,
                   engineStartupOverheadSeconds = engineStartupOverheadSeconds,
+                  schedulingDelaySeconds = schedulingDelaySeconds,
                   inputNodes = before.nodeCount,
                   inputEdges = before.edgeCount,
                   outputNodes = effectiveAfter.nodeCount,
@@ -662,7 +669,9 @@ object ReasoningMetrics {
                   violationCount = math.max(0L, newNodes + newEdges),
                   timestamp = LocalDateTime.now().format(TsFmt),
                   hopBreakdown = hopBreakdown,
-                  typeValidNewEdges = typeValidNewEdges
+                  typeValidNewEdges = typeValidNewEdges,
+                  closureRoundsRun = closureRoundsRun,
+                  closureConverged = closureConverged
             )
       }
 
@@ -845,6 +854,7 @@ object ReasoningMetrics {
                   |  "runtimeSeconds": ${"%.3f".format(metrics.runtimeSeconds)},
                   |  "rawRuntimeSeconds": ${"%.3f".format(metrics.rawRuntimeSeconds)},
                   |  "engineStartupOverheadSeconds": ${"%.3f".format(metrics.engineStartupOverheadSeconds)},
+                  |  "schedulingDelaySeconds": ${"%.3f".format(metrics.schedulingDelaySeconds)},
                   |  "inputNodes": ${metrics.inputNodes},
                   |  "inputEdges": ${metrics.inputEdges},
                   |  "outputNodes": ${metrics.outputNodes},
@@ -856,6 +866,8 @@ object ReasoningMetrics {
                   |  "reasoningExitCode": ${metrics.reasoningExitCode},
                   |  "closureComputed": ${metrics.closureComputed},
                   |  "closureSource": "${metrics.closureSource}",
+                  |  "closureRoundsRun": ${metrics.closureRoundsRun},
+                  |  "closureConverged": ${metrics.closureConverged},
                   |  "violationCount": ${metrics.violationCount},
                   |  "typeValidNewEdges": ${metrics.typeValidNewEdges},
                   |  "timestamp": "${metrics.timestamp}",
@@ -947,6 +959,9 @@ object ReasoningMetrics {
                   dataset = Try(extractString("dataset")).getOrElse(""),
                   kLabel = Try(extractString("kLabel")).getOrElse(""),
                   runtimeSeconds = extractDouble("runtimeSeconds"),
+                  rawRuntimeSeconds = Try(extractDouble("rawRuntimeSeconds")).getOrElse(0.0),
+                  engineStartupOverheadSeconds = Try(extractDouble("engineStartupOverheadSeconds")).getOrElse(0.0),
+                  schedulingDelaySeconds = Try(extractDouble("schedulingDelaySeconds")).getOrElse(-1.0),
                   inputNodes = extractLong("inputNodes"),
                   inputEdges = extractLong("inputEdges"),
                   outputNodes = extractLong("outputNodes"),
@@ -961,7 +976,9 @@ object ReasoningMetrics {
                   violationCount = Try(extractLong("violationCount")).getOrElse(0L),
                   timestamp = extractString("timestamp"),
                   hopBreakdown = Seq.empty,
-                  typeValidNewEdges = Try(extractLong("typeValidNewEdges")).getOrElse(-1L)
+                  typeValidNewEdges = Try(extractLong("typeValidNewEdges")).getOrElse(-1L),
+                  closureRoundsRun = Try(extractLong("closureRoundsRun").toInt).getOrElse(1),
+                  closureConverged = Try(extractBoolean("closureConverged")).getOrElse(true)
                   )
       }
 

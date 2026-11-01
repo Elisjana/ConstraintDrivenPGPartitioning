@@ -1,9 +1,0 @@
-{
-  "runId": "run_20260722_132109",
-  "mode": "per_partition_total",
-  "partitionId": null,
-  "experimentDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_results_baselines/KAHIP/CORDIS/kahip/runs/run_20260722_132109/partition/total",
-  "nodesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/CORDIS/kahip/nodes_final_k2.parquet",
-  "edgesInputPath": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/benchmark/output/CORDIS/kahip/relations_final_k2.parquet",
-  "shinerOutputDir": "/mnt/slow/home/yelisjana/ConstraintDrivenPGPartitioning/reasoning_shiner/work/run_20260722_132109/part=*"
-}

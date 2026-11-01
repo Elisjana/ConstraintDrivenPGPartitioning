@@ -3,6 +3,7 @@ package dataparserModule
 import com.typesafe.config.{Config, ConfigFactory}
 import java.io.File
 import java.nio.file.Paths
+import scala.collection.JavaConverters._
 
 
 object Main {
@@ -18,7 +19,7 @@ object Main {
                 throw new RuntimeException(s"Config file NOT FOUND at ${file.getAbsolutePath}")
             }
             
-            ConfigFactory.parseFile(file).resolve()
+            ConfigFactory.systemProperties().withFallback(ConfigFactory.parseFile(file)).resolve()
         }
 
         val inputRootDir = conf.getString("constraintSerializer.inputRoot")
@@ -30,9 +31,15 @@ object Main {
         val version   = if (args.nonEmpty) args(0) else defaultVer
         val outRoot   = Paths.get(outputRootDir)
 
+        val selectedKey = s"constraintSerializer.selected.$activeDataset"
+        val selected: Seq[(String, String)] =
+            if (conf.hasPath(selectedKey))
+                conf.getConfigList(selectedKey).asScala.toSeq.map(c => (c.getString("file"), c.getString("id")))
+            else Seq.empty
+
         println(s"[INFO] Starting Constraint Serialization for dataset: $activeDataset ...")
         val datasetDir = inputRoot.resolve(activeDataset)
-        ConstraintSerializer.processDataset(datasetDir, version, outRoot)
+        ConstraintSerializer.processDataset(datasetDir, version, outRoot, selected)
        
         println("[INFO] Serialization Complete.")
     }
