@@ -104,10 +104,6 @@ lazy val dataparserModule = (project in file("dataparserModule"))
     )
 
 
-
-
-
-
 lazy val shinerModule = (project in file("shinerModule"))
   .settings(commonSettings)
   .settings(java8Settings)
